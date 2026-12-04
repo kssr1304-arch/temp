@@ -1,0 +1,2567 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ambulance On-Board Unit - Full-Screen Map View</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Mapbox GL JS & CSS -->
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css" rel="stylesheet" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Apple Liquid Glass Styling — Multi-Theme (Controlled via Console Only) */
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 15% 20%, #0f172a 0%, #091326 48%, #040914 100%);
+      color: #f8fafc;
+      user-select: none;
+      overflow: hidden;
+      padding: 0;
+      margin: 0;
+      transition: background 0.25s ease;
+    }
+
+    body.theme-charcoal {
+      background: radial-gradient(circle at 15% 20%, #181a1f 0%, #111317 50%, #0a0b0e 100%);
+      color: #f3f4f6;
+    }
+
+    body.theme-emerald {
+      background: radial-gradient(circle at 15% 20%, #06201a 0%, #041512 48%, #020a08 100%);
+      color: #ecfdf5;
+    }
+
+    body.theme-crimson {
+      background: radial-gradient(circle at 15% 20%, #230b12 0%, #16070c 48%, #0b0306 100%);
+      color: #fff1f2;
+    }
+
+    .liquid-glass {
+      background: linear-gradient(145deg, rgba(30, 58, 138, 0.22) 0%, rgba(15, 23, 42, 0.52) 100%);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid rgba(147, 197, 253, 0.22);
+      box-shadow:
+        0 18px 40px -12px rgba(2, 6, 23, 0.75),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+        inset 0 0 20px rgba(56, 189, 248, 0.04);
+    }
+
+    body.theme-charcoal .liquid-glass {
+      background: linear-gradient(145deg, rgba(38, 42, 50, 0.58) 0%, rgba(20, 22, 27, 0.80) 100%);
+      border: 1px solid rgba(156, 163, 175, 0.22);
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+    }
+
+    body.theme-emerald .liquid-glass {
+      background: linear-gradient(145deg, rgba(6, 78, 59, 0.34) 0%, rgba(6, 28, 23, 0.68) 100%);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+    }
+
+    body.theme-crimson .liquid-glass {
+      background: linear-gradient(145deg, rgba(136, 19, 55, 0.32) 0%, rgba(28, 10, 16, 0.68) 100%);
+      border: 1px solid rgba(251, 113, 133, 0.25);
+    }
+
+    .liquid-glass-elevated {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.88) 0%, rgba(12, 22, 46, 0.94) 100%);
+      backdrop-filter: blur(36px) saturate(200%);
+      -webkit-backdrop-filter: blur(36px) saturate(200%);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      box-shadow:
+        0 25px 50px -12px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.2);
+    }
+
+    body.theme-charcoal .liquid-glass-elevated {
+      background: linear-gradient(145deg, rgba(24, 27, 33, 0.94) 0%, rgba(15, 17, 21, 0.97) 100%);
+      border: 1px solid rgba(156, 163, 175, 0.28);
+    }
+
+    .liquid-pill {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .liquid-pill:active {
+      transform: scale(0.97);
+    }
+
+    .liquid-location-glass {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.56) 0%, rgba(12, 26, 56, 0.68) 100%) !important;
+      backdrop-filter: blur(26px) saturate(210%) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(210%) !important;
+      border: 1px solid rgba(147, 197, 253, 0.36) !important;
+      box-shadow:
+        0 14px 34px rgba(2, 6, 23, 0.58),
+        inset 0 1px 1px rgba(255, 255, 255, 0.3),
+        inset 0 0 16px rgba(56, 189, 248, 0.12) !important;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.theme-charcoal .liquid-location-glass {
+      background: linear-gradient(135deg, rgba(24, 27, 33, 0.72) 0%, rgba(16, 18, 22, 0.82) 100%) !important;
+      border: 1px solid rgba(156, 163, 175, 0.32) !important;
+    }
+
+    body.theme-emerald .liquid-location-glass {
+      background: linear-gradient(135deg, rgba(6, 55, 43, 0.65) 0%, rgba(4, 32, 26, 0.76) 100%) !important;
+      border: 1px solid rgba(52, 211, 153, 0.35) !important;
+    }
+
+    body.theme-crimson .liquid-location-glass {
+      background: linear-gradient(135deg, rgba(76, 14, 32, 0.65) 0%, rgba(36, 8, 16, 0.76) 100%) !important;
+      border: 1px solid rgba(251, 113, 133, 0.35) !important;
+    }
+
+    .liquid-pill-active {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.75) 0%, rgba(37, 99, 235, 0.85) 100%);
+      border: 1px solid rgba(125, 211, 252, 0.55);
+      box-shadow:
+        0 0 22px rgba(56, 189, 248, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    body.theme-charcoal .liquid-pill-active {
+      background: linear-gradient(135deg, rgba(63, 71, 86, 0.88) 0%, rgba(33, 38, 48, 0.96) 100%);
+      border: 1px solid rgba(209, 213, 219, 0.45);
+      box-shadow: 0 0 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    body.theme-emerald .liquid-pill-active {
+      background: linear-gradient(135deg, rgba(5, 150, 105, 0.8) 0%, rgba(4, 120, 87, 0.9) 100%);
+      border: 1px solid rgba(110, 231, 183, 0.55);
+    }
+
+    body.theme-crimson .liquid-pill-active {
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.8) 0%, rgba(159, 18, 57, 0.9) 100%);
+      border: 1px solid rgba(253, 164, 175, 0.55);
+    }
+
+    /* Beacons & Siren Glow */
+    @keyframes strobeBlue {
+      0%, 100% {
+        box-shadow: 0 0 25px rgba(56, 189, 248, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        border-color: rgba(125, 211, 252, 0.9);
+      }
+      50% {
+        box-shadow: 0 0 8px rgba(56, 189, 248, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        border-color: rgba(56, 189, 248, 0.3);
+      }
+    }
+
+    .beacon-strobe-active {
+      animation: strobeBlue 0.9s infinite ease-in-out;
+    }
+
+    /* Emergency Light Buttons: Fixed height container; icon shrinks smoothly on hover/long-press as label appears */
+    .siren-btn {
+      height: 68px;
+      overflow: hidden;
+      transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .siren-btn i {
+      display: inline-block;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: center center;
+    }
+
+    .siren-btn:hover i,
+    .siren-btn.show-label i {
+      transform: scale(0.78);
+    }
+
+    .siren-btn .siren-label {
+      max-height: 0;
+      opacity: 0;
+      margin-top: 0;
+      transform: translateY(3px);
+      transition: max-height 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, margin-top 0.22s ease, transform 0.22s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .siren-btn:hover .siren-label,
+    .siren-btn.show-label .siren-label {
+      max-height: 18px;
+      opacity: 1;
+      margin-top: 4px;
+      transform: translateY(0);
+    }
+
+    /* 3D Zoomed-In Ambulance Vehicle Marker */
+    @keyframes ambBeaconFlashRed {
+      0%, 100% { opacity: 1; box-shadow: 0 0 10px #ef4444; }
+      50% { opacity: 0.25; box-shadow: none; }
+    }
+
+    @keyframes ambBeaconFlashBlue {
+      0%, 100% { opacity: 0.25; box-shadow: none; }
+      50% { opacity: 1; box-shadow: 0 0 10px #38bdf8; }
+    }
+
+    .amb-3d-shell {
+      transform-origin: center center;
+      transition: transform 0.12s linear;
+      filter: drop-shadow(0 10px 14px rgba(2, 6, 23, 0.78));
+    }
+
+    .amb-beacon-red {
+      animation: ambBeaconFlashRed 0.6s infinite ease-in-out;
+    }
+
+    .amb-beacon-blue {
+      animation: ambBeaconFlashBlue 0.6s infinite ease-in-out;
+    }
+
+    /* Full-Screen Map Floating Top Telemetry Bar */
+    header {
+      position: fixed;
+      top: 0.75rem;
+      left: 50%;
+      transform: translateX(-50%);
+      width: auto;
+      min-width: 440px;
+      max-width: calc(100vw - 7rem);
+      padding: 0.45rem 1.1rem;
+      z-index: 35;
+      transition: left 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.52) 0%, rgba(12, 26, 56, 0.64) 100%) !important;
+      backdrop-filter: blur(24px) saturate(210%) !important;
+      -webkit-backdrop-filter: blur(24px) saturate(210%) !important;
+      border: 1px solid rgba(147, 197, 253, 0.38) !important;
+      box-shadow:
+        0 14px 36px rgba(2, 6, 23, 0.6),
+        inset 0 1px 1px rgba(255, 255, 255, 0.32) !important;
+    }
+
+    body.theme-charcoal header {
+      background: linear-gradient(135deg, rgba(24, 27, 33, 0.72) 0%, rgba(16, 18, 22, 0.84) 100%) !important;
+      border: 1px solid rgba(156, 163, 175, 0.32) !important;
+    }
+
+    body.theme-emerald header {
+      background: linear-gradient(135deg, rgba(6, 55, 43, 0.65) 0%, rgba(4, 32, 26, 0.78) 100%) !important;
+      border: 1px solid rgba(52, 211, 153, 0.35) !important;
+    }
+
+    body.theme-crimson header {
+      background: linear-gradient(135deg, rgba(76, 14, 32, 0.65) 0%, rgba(36, 8, 16, 0.78) 100%) !important;
+      border: 1px solid rgba(251, 113, 133, 0.35) !important;
+    }
+
+    /* Shift top bar smoothly into the open left space when a taskbar menu is hovered/active */
+    body.compact-menu-open header {
+      left: 0.85rem;
+      transform: translateX(0);
+    }
+
+    #mainWorkspaceGrid {
+      display: block !important;
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      z-index: 10;
+    }
+
+    #leftWorkspaceCol {
+      display: block !important;
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    #mapSection {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: 100vw !important;
+      max-height: 100vh !important;
+      border-radius: 0 !important;
+      border: none !important;
+      margin: 0 !important;
+    }
+
+    #mapboxContainer,
+    #mapboxContainer .mapboxgl-canvas-container,
+    #mapboxContainer canvas.mapboxgl-canvas {
+      width: 100vw !important;
+      height: 100vh !important;
+    }
+
+    #tbtTopOverlay {
+      top: 5.5rem !important;
+    }
+
+    #tbtTopOverlay > div:first-child {
+      max-width: 340px !important;
+    }
+
+    #bottomLocationOverlay {
+      left: 0.85rem !important;
+      right: 0.85rem !important;
+    }
+
+    /* Hide all 3 panels by default until a taskbar button is hovered/selected */
+    #vitalsSection,
+    #destinationSection,
+    #lightControlsSection {
+      display: none !important;
+    }
+
+    #rightWorkspaceCol {
+      display: none !important;
+    }
+
+    body.compact-menu-open #rightWorkspaceCol {
+      display: contents !important;
+    }
+
+    /* Active Floating Liquid Glass Menu Overlay when hovering/tapping a taskbar pill button */
+    #vitalsSection.compact-panel-active,
+    #destinationSection.compact-panel-active,
+    #lightControlsSection.compact-panel-active {
+      display: flex !important;
+      position: fixed;
+      top: 50%;
+      right: 6.5rem;
+      transform: translateY(-50%);
+      width: min(460px, calc(100vw - 8rem));
+      max-height: calc(100vh - 6.5rem);
+      z-index: 45;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.62) 0%, rgba(12, 26, 56, 0.72) 100%) !important;
+      backdrop-filter: blur(32px) saturate(220%) !important;
+      -webkit-backdrop-filter: blur(32px) saturate(220%) !important;
+      border: 1px solid rgba(147, 197, 253, 0.45) !important;
+      box-shadow:
+        0 28px 65px rgba(2, 6, 23, 0.8),
+        inset 0 1px 1px rgba(255, 255, 255, 0.35),
+        inset 0 0 24px rgba(56, 189, 248, 0.14) !important;
+      animation: compactMenuFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.theme-charcoal #vitalsSection.compact-panel-active,
+    body.theme-charcoal #destinationSection.compact-panel-active,
+    body.theme-charcoal #lightControlsSection.compact-panel-active {
+      background: linear-gradient(145deg, rgba(24, 27, 33, 0.82) 0%, rgba(15, 17, 21, 0.90) 100%) !important;
+      border: 1px solid rgba(156, 163, 175, 0.35) !important;
+    }
+
+    body.theme-emerald #vitalsSection.compact-panel-active,
+    body.theme-emerald #destinationSection.compact-panel-active,
+    body.theme-emerald #lightControlsSection.compact-panel-active {
+      background: linear-gradient(145deg, rgba(6, 55, 43, 0.76) 0%, rgba(4, 32, 26, 0.86) 100%) !important;
+      border: 1px solid rgba(52, 211, 153, 0.38) !important;
+    }
+
+    body.theme-crimson #vitalsSection.compact-panel-active,
+    body.theme-crimson #destinationSection.compact-panel-active,
+    body.theme-crimson #lightControlsSection.compact-panel-active {
+      background: linear-gradient(145deg, rgba(76, 14, 32, 0.76) 0%, rgba(36, 8, 16, 0.86) 100%) !important;
+      border: 1px solid rgba(251, 113, 133, 0.38) !important;
+    }
+
+    @keyframes compactMenuFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-48%) translateX(10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(-50%) translateX(0) scale(1);
+      }
+    }
+
+    /* Hide map buttons & overlays when a taskbar menu is focused */
+    body.compact-menu-open #tbtTopOverlay,
+    body.compact-menu-open #bottomLocationOverlay {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transition: opacity 0.18s ease;
+    }
+
+    .sev-btn {
+      padding-top: 0.45rem;
+      padding-bottom: 0.45rem;
+    }
+  </style>
+</head>
+
+<body class="h-screen w-screen flex flex-col text-sm">
+
+  <!-- Ambient Liquid Orbs in Background -->
+  <div class="fixed -top-32 -left-32 w-96 h-96 bg-sky-500/15 rounded-full blur-3xl pointer-events-none"></div>
+  <div class="fixed -bottom-32 -right-32 w-[28rem] h-[28rem] bg-blue-600/15 rounded-full blur-3xl pointer-events-none"></div>
+
+  <!-- Top Status Bar (Minimalist Automotive Telemetry Header) -->
+  <header class="liquid-glass rounded-2xl flex items-center justify-between shrink-0 z-35">
+    <!-- Center Clock & Speed Readout -->
+    <div class="flex items-center gap-5 mx-auto">
+      <div class="text-center">
+        <span class="text-[9px] font-mono uppercase tracking-widest text-white block">Speed</span>
+        <span class="text-base font-mono font-bold text-white" id="liveSpeedReadout">54 <span class="text-[11px] font-normal text-white">km/h</span></span>
+      </div>
+      <div class="h-6 w-px bg-slate-700/60"></div>
+      <div class="text-center">
+        <span class="text-[9px] font-mono uppercase tracking-widest text-white block">ETA</span>
+        <span class="text-base font-mono font-bold text-white" id="liveEtaReadout">06 min</span>
+      </div>
+      <div class="h-6 w-px bg-slate-700/60"></div>
+      <div class="text-center">
+        <span class="text-[9px] font-mono uppercase tracking-widest text-white block">Local Time</span>
+        <span class="text-base font-mono font-bold text-white" id="liveClockReadout">10:15</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Right-Side Liquid Glass Taskbar Pill -->
+  <nav id="compactTaskbarDock" aria-label="Menu Taskbar"
+    class="flex fixed right-3.5 top-1/2 -translate-y-1/2 z-50 liquid-location-glass rounded-full p-2 flex-col items-center gap-3">
+    <button type="button" id="dockBtnDestination"
+      onmouseenter="openCompactMenu('destination')"
+      onclick="toggleCompactMenu('destination')"
+      class="w-14 h-14 rounded-full liquid-pill flex items-center justify-center text-sky-200 hover:text-white transition-all"
+      title="Destination">
+      <i class="fa-solid fa-route text-lg"></i>
+    </button>
+    <button type="button" id="dockBtnVitals"
+      onmouseenter="openCompactMenu('vitals')"
+      onclick="toggleCompactMenu('vitals')"
+      class="w-14 h-14 rounded-full liquid-pill flex items-center justify-center text-sky-200 hover:text-white transition-all"
+      title="Patient Vitals & Triage">
+      <i class="fa-solid fa-heart-pulse text-lg"></i>
+    </button>
+    <button type="button" id="dockBtnLights"
+      onmouseenter="openCompactMenu('lights')"
+      onclick="toggleCompactMenu('lights')"
+      class="w-14 h-14 rounded-full liquid-pill flex items-center justify-center text-sky-200 hover:text-white transition-all"
+      title="Emergency Light Controls">
+      <i class="fa-solid fa-bullhorn text-lg"></i>
+    </button>
+  </nav>
+
+  <!-- Main Workspace Container -->
+  <main id="mainWorkspaceGrid" class="z-10">
+
+    <!-- Full-Screen Map & Floating Vitals Menu -->
+    <div id="leftWorkspaceCol">
+
+      <!-- Map Container with Floating Turn-by-Turn Guidance & Bottom Street Location -->
+      <section id="mapSection" class="liquid-glass relative overflow-hidden flex flex-col">
+
+        <!-- Mapbox GL Canvas Mount -->
+        <div id="mapboxContainer" class="absolute inset-0 w-full h-full z-0"></div>
+
+        <!-- Turn-by-Turn Routing Guidance Top Overlay Pill (Frosty Liquid Glass) -->
+        <div id="tbtTopOverlay" class="absolute top-3 left-3 right-3 z-20 pointer-events-none flex items-start justify-between gap-2.5 transition-opacity duration-200">
+          <div class="liquid-location-glass rounded-2xl p-2.5 flex items-center gap-3 pointer-events-auto max-w-md">
+            <div class="w-10 h-10 rounded-xl bg-sky-500/25 border border-sky-400/40 flex items-center justify-center text-sky-300 shrink-0">
+              <i id="tbtTurnIcon" class="fa-solid fa-arrow-up text-xl"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-baseline gap-2">
+                <span id="tbtDistance" class="text-lg font-mono font-extrabold text-white tracking-tight">350 m</span>
+                <span class="text-[10px] font-semibold text-sky-300 uppercase tracking-wider">Next Maneuver</span>
+              </div>
+              <p id="tbtInstruction" class="text-xs font-semibold text-slate-100 truncate mt-0.5">
+                Continue straight on HAL Old Airport Rd
+              </p>
+            </div>
+          </div>
+
+          <!-- Corridor Preemption Distance & Camera Lock Controls -->
+          <div class="hidden sm:flex flex-col items-end gap-2 pointer-events-auto">
+            <div class="liquid-location-glass rounded-2xl px-3.5 py-2 flex flex-col items-end">
+              <span class="text-[9px] font-mono uppercase tracking-wider text-slate-300">Remaining</span>
+              <span id="tbtRemainingTotal" class="text-sm font-mono font-bold text-white">4.8 km</span>
+            </div>
+            <button type="button" id="btnCameraLockToggle" onclick="toggleCameraFollowLock()"
+              class="liquid-location-glass rounded-xl w-8 h-8 text-sky-200 hover:text-white flex items-center justify-center"
+              title="Toggle Camera Auto-Lock vs Free-Hand Pan">
+              <i id="cameraLockIcon" class="fa-solid fa-crosshairs text-sky-400 text-xs"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Current Ambulance Street Location Overlay -->
+        <div id="bottomLocationOverlay"
+          class="absolute bottom-3 left-3 right-3 z-20 liquid-location-glass rounded-2xl px-3.5 py-2 flex items-center justify-between gap-3 transition-opacity duration-200">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-400/35 flex items-center justify-center text-sky-300 shrink-0">
+              <i class="fa-solid fa-location-crosshairs text-xs"></i>
+            </div>
+            <div class="min-w-0">
+              <span class="text-[9px] font-mono uppercase tracking-widest text-sky-300/90 block">Current Ambulance Location</span>
+              <p id="currentStreetName" class="text-xs font-bold text-white truncate">
+                HAL Old Airport Road, Near Marathahalli Bridge, Bengaluru
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="btnDriverStuckToggle" onclick="toggleDriverStuckAlert()"
+              class="liquid-pill hover:bg-rose-500/25 border-rose-400/35 px-2.5 h-8 rounded-xl flex items-center gap-1.5 text-[11px] font-bold text-rose-200 hover:text-white shrink-0 transition-all"
+              title="Request Backend Signal Clearance When Stuck in Traffic">
+              <i class="fa-solid fa-triangle-exclamation text-rose-400 text-[10px]"></i>
+              <span id="driverStuckBtnLabel">Stuck</span>
+            </button>
+            <button type="button" id="btnOpenObuTerminal" onclick="openObuTerminalModal()"
+              class="liquid-pill hover:bg-sky-500/25 w-8 h-8 rounded-xl flex items-center justify-center text-sky-300 hover:text-white shrink-0 relative"
+              title="Open OBU Hardware & Backend Terminal">
+              <i class="fa-solid fa-terminal text-xs"></i>
+              <span id="obuLinkStatusDot" class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-400"></span>
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Patient Vitals & Emergency Severity Scale + Typeable Requirement Dropdown -->
+      <section id="vitalsSection" class="panel-card liquid-glass rounded-2xl p-3.5 shrink-0 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-heart-pulse text-sky-400 text-xs"></i>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Patient Vitals & Emergency Triage</h2>
+          </div>
+          <div class="flex items-center gap-2.5 font-mono text-[11px]">
+            <span class="text-slate-300">HR <strong id="vitalHr" class="text-white">114</strong> <span class="text-[9px] text-slate-400">bpm</span></span>
+            <span class="text-slate-600">|</span>
+            <span class="text-slate-300">SpO2 <strong id="vitalSpo2" class="text-sky-300">94%</strong></span>
+            <span class="text-slate-600">|</span>
+            <span class="text-slate-300">BP <strong id="vitalBp" class="text-white">142/90</strong></span>
+          </div>
+        </div>
+
+        <!-- Emergency Severity Scale Selector (Numeric 1 to 5) -->
+        <div class="grid grid-cols-1 gap-2.5 items-center">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] font-semibold text-slate-300">Emergency Severity Scale</span>
+              <span id="severityLabelText" class="text-[10px] font-mono font-bold text-sky-300">LEVEL 4 - CRITICAL</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5" id="severityButtonsGrid">
+              <button type="button" onclick="setSeverityLevel(1)" id="sevBtn1"
+                class="sev-btn liquid-pill py-1.5 rounded-lg font-mono font-bold text-xs text-slate-300">1</button>
+              <button type="button" onclick="setSeverityLevel(2)" id="sevBtn2"
+                class="sev-btn liquid-pill py-1.5 rounded-lg font-mono font-bold text-xs text-slate-300">2</button>
+              <button type="button" onclick="setSeverityLevel(3)" id="sevBtn3"
+                class="sev-btn liquid-pill py-1.5 rounded-lg font-mono font-bold text-xs text-slate-300">3</button>
+              <button type="button" onclick="setSeverityLevel(4)" id="sevBtn4"
+                class="sev-btn liquid-pill-active py-1.5 rounded-lg font-mono font-bold text-xs text-white">4</button>
+              <button type="button" onclick="setSeverityLevel(5)" id="sevBtn5"
+                class="sev-btn liquid-pill py-1.5 rounded-lg font-mono font-bold text-xs text-slate-300">5</button>
+            </div>
+          </div>
+
+          <!-- Typeable Clinical Requirement Dropdown with Native Keyboard & Real-Time Autofill -->
+          <div class="relative">
+            <div class="flex items-center justify-between mb-1">
+              <label for="clinicalReqInput" class="text-[10px] font-semibold text-slate-300">
+                Clinical & Resource Requirements
+              </label>
+              <span class="text-[9px] font-mono text-sky-300" id="selectedReqCount">2 Selected</span>
+            </div>
+
+            <div class="relative flex items-center">
+              <i class="fa-solid fa-notes-medical absolute left-3 text-sky-400 text-xs pointer-events-none"></i>
+              <input id="clinicalReqInput" type="text"
+                onfocus="showClinicalDropdown()"
+                oninput="renderClinicalDropdown()"
+                placeholder="Type (e.g., ICU needed, Oxygen, Stretcher)..."
+                autocomplete="off"
+                class="w-full bg-slate-950/60 border border-sky-400/30 focus:border-sky-400 rounded-lg pl-8 pr-8 py-2 text-xs text-white placeholder-slate-400 outline-none select-text" />
+              <button type="button" onclick="clearClinicalSearch()"
+                class="absolute right-2 p-1 rounded-md text-slate-400 hover:text-white"
+                title="Clear Search">
+                <i class="fa-solid fa-xmark text-xs"></i>
+              </button>
+            </div>
+
+            <!-- Real-Time Autofill Dropdown for Clinical Requirements -->
+            <div id="clinicalAutofillDropdown"
+              class="hidden absolute bottom-full left-0 right-0 mb-1.5 z-40 liquid-glass-elevated rounded-xl p-2 max-h-44 overflow-y-auto flex flex-col gap-1 shadow-2xl">
+            </div>
+
+            <!-- Selected Requirements Pills -->
+            <div id="selectedRequirementsChips" class="flex flex-wrap gap-1 mt-1.5">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+
+    <!-- Floating Destination & Light Control Panels -->
+    <div id="rightWorkspaceCol">
+
+      <!-- DESTINATION SELECTION WINDOW -->
+      <section id="destinationSection" class="panel-card liquid-glass rounded-2xl p-3.5 flex-1 flex flex-col min-h-0 gap-2.5">
+        <div class="flex items-center justify-between shrink-0">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-white">Destination</h2>
+        </div>
+
+        <!-- Typeable Destination Input Box with Native Keyboard & Real-Time Autofill -->
+        <div class="relative shrink-0">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-sky-400 text-sm pointer-events-none"></i>
+          <input id="destinationSearchInput" type="text"
+            onfocus="showDestinationDropdown()"
+            oninput="renderDestinationDropdown()"
+            value="Manipal Hospital, Old Airport Road"
+            placeholder="Search hospital or emergency ward..."
+            autocomplete="off"
+            class="w-full bg-slate-950/70 border border-sky-400/40 focus:border-sky-400 rounded-xl pl-10 pr-9 py-2.5 text-sm font-bold text-white placeholder-slate-400 outline-none shadow-inner transition-all select-text" />
+          <button type="button" onclick="clearDestinationSearch()"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white"
+            title="Clear Destination Search">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+
+          <!-- Real-Time Autofill Dropdown for Destinations -->
+          <div id="destinationAutofillDropdown"
+            class="hidden absolute top-full left-0 right-0 mt-1.5 z-40 liquid-glass-elevated rounded-xl p-2 max-h-52 overflow-y-auto flex flex-col gap-1.5 shadow-2xl">
+          </div>
+        </div>
+
+        <!-- Expanded Nearby Receiving Centers List -->
+        <div class="flex-1 flex flex-col min-h-0 gap-1.5">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block shrink-0">Nearby Receiving Centers</span>
+          <div id="quickHospitalList" class="flex-1 flex flex-col gap-1.5 overflow-y-auto pr-1 min-h-0">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Request New Route Button (Backend Linkage Hook) -->
+        <button id="btnRequestNewRoute" onclick="requestNewRoute()"
+          class="liquid-pill hover:bg-sky-500/25 border border-sky-400/40 py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider text-sky-200 hover:text-white flex items-center justify-center gap-2 shrink-0 transition-all">
+          <i class="fa-solid fa-route text-sky-400"></i>
+          <span>Request new route</span>
+        </button>
+      </section>
+
+      <!-- SIREN & EMERGENCY LIGHT CONTROLS -->
+      <section id="lightControlsSection" class="panel-card liquid-glass rounded-2xl p-3.5 shrink-0 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-bullhorn text-sky-400 text-xs"></i>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Emergency Light Controls</h2>
+          </div>
+        </div>
+
+        <!-- Primary Lightbar Controls (Icon-only by default; reveals text on hover or iPad long-press) -->
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btnLightOff" onclick="setLightMode('OFF')"
+            class="siren-btn liquid-pill py-3.5 px-2 rounded-xl flex flex-col items-center justify-center text-slate-300"
+            aria-label="Lights Off">
+            <i class="fa-solid fa-power-off text-base"></i>
+            <span class="siren-label text-[11px] font-bold">Lights Off</span>
+          </button>
+          <button id="btnLightStrobe" onclick="setLightMode('STROBE')"
+            class="siren-btn liquid-pill-active beacon-strobe-active py-3.5 px-2 rounded-xl flex flex-col items-center justify-center text-white"
+            aria-label="Primary Strobe">
+            <i class="fa-solid fa-burst text-base"></i>
+            <span class="siren-label text-[11px] font-bold">Primary Strobe</span>
+          </button>
+          <button id="btnLightFlood" onclick="setLightMode('FLOOD')"
+            class="siren-btn liquid-pill py-3.5 px-2 rounded-xl flex flex-col items-center justify-center text-slate-300"
+            aria-label="Scene Flood">
+            <i class="fa-solid fa-sun text-base"></i>
+            <span class="siren-label text-[11px] font-bold">Scene Flood</span>
+          </button>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- PASSWORD-PROTECTED POPUP TERMINAL MODAL (Apple Liquid Glass Theme) -->
+  <div id="obuTerminalModal" class="hidden fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="liquid-glass-elevated rounded-2xl w-full max-w-3xl overflow-hidden flex flex-col shadow-2xl border border-sky-400/35">
+      <!-- Modal Top Header -->
+      <div class="px-4 py-3 border-b border-sky-400/20 flex items-center justify-between bg-slate-950/50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300">
+            <i class="fa-solid fa-terminal text-xs"></i>
+          </div>
+          <div>
+            <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-white">OBU Hardware &amp; Tailscale Bridge Shell</h3>
+            <p class="text-[10px] font-mono text-sky-300/80" id="termLinkSummary">USB: OFFLINE | ESP-WIFI: STANDBY | BACKEND: OFFLINE</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeObuTerminalModal()" class="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Password Gate View -->
+      <div id="termAuthGate" class="p-6 flex flex-col items-center justify-center gap-3 text-center">
+        <div class="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300">
+          <i class="fa-solid fa-lock text-base"></i>
+        </div>
+        <div>
+          <h4 class="text-sm font-bold text-white">Authorized Diagnostic Access</h4>
+          <p class="text-xs text-slate-400 mt-0.5">Enter operator password to unlock ESP32 OBU shell &amp; Void Linux bridge</p>
+        </div>
+        <div class="flex items-center gap-2 w-full max-w-xs mt-1">
+          <input id="termPasswordInput" type="password" placeholder="Password..."
+            class="flex-1 bg-slate-950/80 border border-sky-400/35 focus:border-sky-400 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none select-text" />
+          <button type="button" onclick="unlockObuTerminal()"
+            class="liquid-pill-active px-4 py-2 rounded-xl text-xs font-bold text-white">
+            Unlock
+          </button>
+        </div>
+        <p id="termAuthError" class="text-[11px] font-mono text-rose-400 hidden">Invalid password. Access denied.</p>
+      </div>
+
+      <!-- Unlocked Terminal Body -->
+      <div id="termUnlockedShell" class="hidden flex-col">
+        <!-- Quick Hardware & Bridge Action Bar -->
+        <div class="px-3.5 py-2 bg-slate-950/40 border-b border-white/10 flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+          <button type="button" onclick="connectObuUsbSerial()" class="liquid-pill hover:bg-sky-500/25 px-2.5 py-1 rounded-lg text-sky-200 font-semibold">
+            <i class="fa-brands fa-usb mr-1"></i>USB Serial
+          </button>
+          <button type="button" onclick="openObuWifiPicker()" class="liquid-pill hover:bg-sky-500/25 px-2.5 py-1 rounded-lg text-sky-200 font-semibold">
+            <i class="fa-solid fa-wifi mr-1"></i>Wi-Fi Networks
+          </button>
+          <button type="button" onclick="runObuTermCmd('ping')" class="liquid-pill hover:bg-sky-500/25 px-2.5 py-1 rounded-lg text-sky-200">ping</button>
+          <button type="button" onclick="runObuTermCmd('test all')" class="liquid-pill hover:bg-sky-500/25 px-2.5 py-1 rounded-lg text-sky-200">test all</button>
+          <button type="button" onclick="runObuTermCmd('status')" class="liquid-pill hover:bg-sky-500/25 px-2.5 py-1 rounded-lg text-sky-200">status</button>
+          <button type="button" onclick="runObuTermCmd('stuck on')" class="liquid-pill hover:bg-rose-500/25 px-2.5 py-1 rounded-lg text-rose-300 border-rose-400/30">stuck request</button>
+          <button type="button" onclick="runObuTermCmd('stuck off')" class="liquid-pill hover:bg-emerald-500/25 px-2.5 py-1 rounded-lg text-emerald-300">clear stuck</button>
+          <button type="button" onclick="runObuTermCmd('logs')" class="liquid-pill hover:bg-sky-500/25 px-2.5 py-1 rounded-lg text-sky-200">logs</button>
+          <button type="button" onclick="runObuTermCmd('clear')" class="liquid-pill hover:bg-white/15 px-2.5 py-1 rounded-lg text-slate-300">clear</button>
+        </div>
+
+        <!-- iOS / Android Style Wi-Fi Network Picker Drawer (Hidden until clicked) -->
+        <div id="obuWifiPickerBox" class="hidden px-3.5 py-2.5 bg-slate-900/90 border-b border-sky-400/25 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-white flex items-center gap-1.5">
+              <i class="fa-solid fa-wifi text-sky-400 text-xs"></i> Available Wi-Fi Networks (OBU ESP32)
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="scanObuWifiNetworks()" class="liquid-pill px-2 py-0.5 rounded text-[10px] font-mono text-sky-300 hover:text-white">Scan</button>
+              <button type="button" onclick="closeObuWifiPicker()" class="text-slate-400 hover:text-white px-1"><i class="fa-solid fa-xmark text-xs"></i></button>
+            </div>
+          </div>
+          <div id="obuWifiListContainer" class="max-h-32 overflow-y-auto flex flex-col gap-1"></div>
+          <div id="obuWifiPassPrompt" class="hidden flex items-center gap-2 pt-1 border-t border-white/10">
+            <span id="obuSelectedSsidLabel" class="text-[11px] font-mono font-bold text-sky-300 truncate max-w-[130px]">SSID</span>
+            <input id="obuWifiPassInput" type="password" placeholder="Enter Wi-Fi password..."
+              class="flex-1 bg-slate-950/85 border border-sky-400/35 rounded-lg px-2.5 py-1 text-xs font-mono text-white outline-none select-text" />
+            <button type="button" onclick="submitObuWifiConnect()" class="liquid-pill-active px-3 py-1 rounded-lg text-[11px] font-bold text-white">Join</button>
+          </div>
+        </div>
+
+        <!-- Output Log Window -->
+        <div id="obuTermOutput" class="h-64 overflow-y-auto p-3.5 font-mono text-xs leading-relaxed text-slate-200 bg-slate-950/75 select-text whitespace-pre-wrap"></div>
+
+        <!-- Prompt Input -->
+        <div class="px-3.5 py-2.5 bg-slate-950/90 border-t border-sky-400/20 flex items-center gap-2 font-mono text-xs">
+          <span class="text-sky-400 font-bold">root@obu-v2x:~#</span>
+          <input id="obuTermCmdInput" type="text" placeholder="Type help, set ssid <wifi>, set pass <pwd>, save, wifi connect, esp http://192.168.x.x..."
+            autocomplete="off" class="flex-1 bg-transparent text-white outline-none select-text" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // RUNTIME MAPBOX CONFIGURATION (Non-Module Compatible)
+    // =========================================================================
+    window.APP_CONFIG = {
+      VITE_MAPBOX_ACCESS_TOKEN: 'pk.eyJ1IjoicHJhc2gtMDIwNCIsImEiOiJjbXg3NDBwMmMwNWpyMnlwcnRwODRodnBkIn0.bfqZoSY4rcidRYhA3ohLFg',
+      MAPBOX_STYLE_URL: 'mapbox://styles/prash-0204/cmx780kp900ex01qq2gis3hhj'
+    };
+
+    // =========================================================================
+    // BENGALURU RECEIVING HOSPITALS & CORRIDOR DATA
+    // =========================================================================
+    const HOSPITALS_DB = [
+      {
+        id: 'manipal_old_airport',
+        name: 'Manipal Hospital, Old Airport Road',
+        address: '98, HAL Old Airport Rd, Kodihalli • Trauma Bay 1',
+        distance: '4.8 km',
+        etaMins: 6,
+        coord: [12.9582, 77.6485],
+        routeWaypoints: [
+          { coord: [12.9562, 77.7011], street: 'HAL Old Airport Road, Near Marathahalli Bridge, Bengaluru', distNext: '350 m', instr: 'Continue straight on HAL Old Airport Rd', icon: 'fa-arrow-up', rem: '4.8 km' },
+          { coord: [12.9610, 77.6890], street: 'HAL Old Airport Road, Basavanagara Junction, Bengaluru', distNext: '1.2 km', instr: 'Keep right past HAL Kalyana Mantapa', icon: 'fa-arrow-up', rem: '3.6 km' },
+          { coord: [12.9628, 77.6685], street: 'HAL Old Airport Road, HAL Main Gate, Bengaluru', distNext: '900 m', instr: 'Continue straight toward Vimanapura', icon: 'fa-arrow-up', rem: '2.1 km' },
+          { coord: [12.9585, 77.6560], street: 'HAL Old Airport Road, ISRO Junction, Bengaluru', distNext: '450 m', instr: 'Prepare to turn left into Trauma Bay 1', icon: 'fa-arrow-turn-up', rem: '0.8 km' },
+          { coord: [12.9582, 77.6485], street: 'Manipal Hospital Emergency Entrance, Kodihalli, Bengaluru', distNext: '0 m', instr: 'Arrived at Manipal Hospital Trauma Bay 1', icon: 'fa-hospital', rem: '0.0 km' }
+        ]
+      },
+      {
+        id: 'hal_hospital',
+        name: 'HAL Hospital Emergency Wing',
+        address: 'Vimanapura Post, Suranjan Das Rd • Bay 2',
+        distance: '3.1 km',
+        etaMins: 4,
+        coord: [12.9628, 77.6685],
+        routeWaypoints: [
+          { coord: [12.9562, 77.7011], street: 'HAL Old Airport Road, Marathahalli, Bengaluru', distNext: '1.1 km', instr: 'Head west on HAL Old Airport Rd', icon: 'fa-arrow-up', rem: '3.1 km' },
+          { coord: [12.9610, 77.6890], street: 'HAL Old Airport Road, Ramesh Nagar, Bengaluru', distNext: '800 m', instr: 'Continue straight past Vignana Nagar', icon: 'fa-arrow-up', rem: '1.7 km' },
+          { coord: [12.9628, 77.6685], street: 'HAL Hospital Emergency Gate, Suranjan Das Rd, Bengaluru', distNext: '0 m', instr: 'Arrived at HAL Hospital Emergency Wing', icon: 'fa-hospital', rem: '0.0 km' }
+        ]
+      },
+      {
+        id: 'sakra_world',
+        name: 'Sakra World Hospital Trauma Center',
+        address: 'SY NO 52/2 & 52/3, Devarabeesanahalli, Outer Ring Rd',
+        distance: '3.9 km',
+        etaMins: 5,
+        coord: [12.9272, 77.6835],
+        routeWaypoints: [
+          { coord: [12.9562, 77.7011], street: 'Outer Ring Road Southbound, Marathahalli, Bengaluru', distNext: '400 m', instr: 'Merge onto Outer Ring Road South', icon: 'fa-arrow-turn-down', rem: '3.9 km' },
+          { coord: [12.9360, 77.6912], street: 'Outer Ring Road, Kadubeesanahalli, Bengaluru', distNext: '950 m', instr: 'Continue straight via Kadubeesanahalli flyover', icon: 'fa-arrow-up', rem: '1.8 km' },
+          { coord: [12.9272, 77.6835], street: 'Sakra World Hospital Emergency Ramp, Bellandur, Bengaluru', distNext: '0 m', instr: 'Arrived at Sakra Trauma Center', icon: 'fa-hospital', rem: '0.0 km' }
+        ]
+      },
+      {
+        id: 'manipal_whitefield',
+        name: 'Manipal Hospital Whitefield / Varthur',
+        address: '143, 212-2015, EPIP Zone, Whitefield Main Rd',
+        distance: '5.4 km',
+        etaMins: 8,
+        coord: [12.9555, 77.7289],
+        routeWaypoints: [
+          { coord: [12.9562, 77.7011], street: 'Varthur Main Road Eastbound, Marathahalli, Bengaluru', distNext: '600 m', instr: 'Head east toward Kundalahalli Gate', icon: 'fa-arrow-up', rem: '5.4 km' },
+          { coord: [12.9645, 77.7123], street: 'ITPL Main Road, Kundalahalli, Bengaluru', distNext: '1.4 km', instr: 'Turn left onto ITPL Main Rd', icon: 'fa-arrow-turn-up', rem: '2.7 km' },
+          { coord: [12.9555, 77.7289], street: 'Manipal Hospital Emergency Bay, Whitefield, Bengaluru', distNext: '0 m', instr: 'Arrived at Manipal Hospital Whitefield', icon: 'fa-hospital', rem: '0.0 km' }
+        ]
+      },
+      {
+        id: 'aster_cmi',
+        name: 'Aster CMI Multi-Specialty Hospital',
+        address: 'No. 43/2, New Airport Rd, Sahakara Nagar',
+        distance: '14.2 km',
+        etaMins: 16,
+        coord: [13.0542, 77.5920],
+        routeWaypoints: [
+          { coord: [12.9562, 77.7011], street: 'Outer Ring Road Northbound, Marathahalli, Bengaluru', distNext: '1.8 km', instr: 'Merge onto Outer Ring Rd North toward Hebbal', icon: 'fa-arrow-up', rem: '14.2 km' },
+          { coord: [13.0542, 77.5920], street: 'Aster CMI Trauma Center, NH-44, Bengaluru', distNext: '0 m', instr: 'Arrived at Aster CMI Hospital', icon: 'fa-hospital', rem: '0.0 km' }
+        ]
+      }
+    ];
+
+    const CLINICAL_REQUIREMENTS_DB = [
+      'High priority trauma',
+      'ICU bed required',
+      'Oxygen required (High-Flow)',
+      'Stretcher needed at bay',
+      'Cardiac Cath Lab standby',
+      'Stroke / Neuro team alert',
+      'O-Negative blood units',
+      'Pediatric resuscitation',
+      'Ventilator support active',
+      'Burn unit isolation'
+    ];
+
+    const SEVERITY_DESCRIPTIONS = {
+      1: 'LEVEL 1 - MINOR',
+      2: 'LEVEL 2 - MODERATE',
+      3: 'LEVEL 3 - URGENT',
+      4: 'LEVEL 4 - CRITICAL',
+      5: 'LEVEL 5 - RESUSCITATION'
+    };
+
+    // =========================================================================
+    // STATE VARIABLES
+    // =========================================================================
+    let activeHospital = HOSPITALS_DB[0];
+    let currentWaypointIndex = 0;
+    let currentSeverity = 4;
+    let selectedRequirements = ['High priority trauma', 'Oxygen required (High-Flow)'];
+    let lightMode = 'STROBE';
+    let activeCompactMenu = null;
+    let geocodeDebounceTimer = null;
+
+    let mapboxMap = null;
+    let ambulanceMarker = null;
+    let hospitalMarker = null;
+
+    // Real-time Ambulance Path Tracing State
+    let activeRouteGeometry = [];
+    let activeRouteCumulativeMeters = [];
+    let activeRouteTotalMeters = 0;
+    let routeDistanceTraveledMeters = 0;
+    let currentAmbulanceHeading = 0;
+    let isMarkerIn3DMode = false;
+    let lastSimFrameTime = null;
+    let isCameraLockedToAmbulance = true;
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', function () {
+      initMapboxMap();
+      renderQuickHospitalList();
+      renderSelectedRequirements();
+      initSirenLongPressHandlers();
+      updateClock();
+      setInterval(updateClock, 1000);
+      setInterval(simulateLiveVitals, 2800);
+
+      initCompactTaskbarHoverHandlers();
+
+      document.addEventListener('click', function (e) {
+        const destInput = document.getElementById('destinationSearchInput');
+        const destDrop = document.getElementById('destinationAutofillDropdown');
+        if (destInput && destDrop && !destInput.contains(e.target) && !destDrop.contains(e.target)) {
+          destDrop.classList.add('hidden');
+        }
+
+        const clinInput = document.getElementById('clinicalReqInput');
+        const clinDrop = document.getElementById('clinicalAutofillDropdown');
+        if (clinInput && clinDrop && !clinInput.contains(e.target) && !clinDrop.contains(e.target)) {
+          clinDrop.classList.add('hidden');
+        }
+
+        if (activeCompactMenu) {
+          const dock = document.getElementById('compactTaskbarDock');
+          const activeEl = getCompactMenuElement(activeCompactMenu);
+          if (dock && !dock.contains(e.target) && activeEl && !activeEl.contains(e.target)) {
+            closeCompactMenus();
+          }
+        }
+      });
+    });
+
+    // =========================================================================
+    // EMERGENCY SEVERITY SCALE HANDLER
+    // =========================================================================
+    function setSeverityLevel(level) {
+      currentSeverity = level;
+      const label = document.getElementById('severityLabelText');
+      if (label) {
+        label.textContent = SEVERITY_DESCRIPTIONS[level] || `LEVEL ${level}`;
+      }
+
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.getElementById(`sevBtn${i}`);
+        if (!btn) continue;
+        if (i === level) {
+          btn.className = 'sev-btn liquid-pill-active py-1.5 rounded-lg font-mono font-bold text-xs text-white';
+        } else {
+          btn.className = 'sev-btn liquid-pill py-1.5 rounded-lg font-mono font-bold text-xs text-slate-300';
+        }
+      }
+      if (typeof syncTelemetryUpstream === 'function') syncTelemetryUpstream();
+    }
+
+    // =========================================================================
+    // RIGHT-SIDE LIQUID GLASS TASKBAR PILL CONTROLLERS
+    // =========================================================================
+    function getCompactMenuElement(menuKey) {
+      if (menuKey === 'destination') return document.getElementById('destinationSection');
+      if (menuKey === 'vitals') return document.getElementById('vitalsSection');
+      if (menuKey === 'lights') return document.getElementById('lightControlsSection');
+      return null;
+    }
+
+    function openCompactMenu(menuKey) {
+      activeCompactMenu = menuKey;
+      document.body.classList.add('compact-menu-open');
+
+      ['destination', 'vitals', 'lights'].forEach(key => {
+        const panel = getCompactMenuElement(key);
+        const dockBtn = document.getElementById(`dockBtn${key.charAt(0).toUpperCase() + key.slice(1)}`);
+        if (panel) panel.classList.toggle('compact-panel-active', key === menuKey);
+        if (dockBtn) {
+          dockBtn.className = (key === menuKey)
+            ? 'w-14 h-14 rounded-full liquid-pill-active flex items-center justify-center text-white transition-all'
+            : 'w-14 h-14 rounded-full liquid-pill flex items-center justify-center text-sky-200 hover:text-white transition-all';
+        }
+      });
+    }
+
+    function toggleCompactMenu(menuKey) {
+      if (activeCompactMenu === menuKey) {
+        closeCompactMenus();
+      } else {
+        openCompactMenu(menuKey);
+      }
+    }
+
+    function closeCompactMenus() {
+      activeCompactMenu = null;
+      document.body.classList.remove('compact-menu-open');
+      ['destination', 'vitals', 'lights'].forEach(key => {
+        const panel = getCompactMenuElement(key);
+        const dockBtn = document.getElementById(`dockBtn${key.charAt(0).toUpperCase() + key.slice(1)}`);
+        if (panel) panel.classList.remove('compact-panel-active');
+        if (dockBtn) {
+          dockBtn.className = 'w-14 h-14 rounded-full liquid-pill flex items-center justify-center text-sky-200 hover:text-white transition-all';
+        }
+      });
+    }
+
+    function initCompactTaskbarHoverHandlers() {
+      const dock = document.getElementById('compactTaskbarDock');
+      const panels = ['destinationSection', 'vitalsSection', 'lightControlsSection']
+        .map(id => document.getElementById(id))
+        .filter(Boolean);
+
+      let closeHoverTimer = null;
+      const scheduleClose = () => {
+        closeHoverTimer = setTimeout(() => {
+          closeCompactMenus();
+        }, 220);
+      };
+      const cancelClose = () => {
+        if (closeHoverTimer) {
+          clearTimeout(closeHoverTimer);
+          closeHoverTimer = null;
+        }
+      };
+
+      if (dock) {
+        dock.addEventListener('mouseenter', cancelClose);
+        dock.addEventListener('mouseleave', scheduleClose);
+      }
+
+      panels.forEach(panel => {
+        panel.addEventListener('mouseenter', cancelClose);
+        panel.addEventListener('mouseleave', scheduleClose);
+      });
+    }
+
+    // =========================================================================
+    // DESTINATION SELECTION & REAL-TIME AUTOFILL
+    // =========================================================================
+    function renderQuickHospitalList() {
+      const container = document.getElementById('quickHospitalList');
+      if (!container) return;
+      container.innerHTML = '';
+
+      HOSPITALS_DB.forEach(hosp => {
+        const isSelected = hosp.id === activeHospital.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectDestinationHospital(hosp.id);
+        btn.className = isSelected
+          ? 'liquid-pill-active w-full text-left p-2.5 rounded-xl flex items-center justify-between gap-2 transition-all'
+          : 'liquid-pill w-full text-left p-2.5 rounded-xl flex items-center justify-between gap-2 hover:bg-white/10 transition-all';
+
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-white truncate">${hosp.name}</p>
+            <p class="text-[10px] ${isSelected ? 'text-sky-100' : 'text-slate-400'} truncate mt-0.5">${hosp.address}</p>
+          </div>
+          <span class="text-xs font-mono font-bold ${isSelected ? 'text-white' : 'text-sky-300'} shrink-0">${hosp.distance}</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function showDestinationDropdown() {
+      renderDestinationDropdown();
+      document.getElementById('destinationAutofillDropdown').classList.remove('hidden');
+    }
+
+    function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1);
+    }
+
+    function renderDestinationDropdown() {
+      const input = document.getElementById('destinationSearchInput');
+      const drop = document.getElementById('destinationAutofillDropdown');
+      const query = (input.value || '').trim();
+      const queryLower = query.toLowerCase();
+
+      const localMatches = HOSPITALS_DB.filter(h =>
+        h.name.toLowerCase().includes(queryLower) || h.address.toLowerCase().includes(queryLower)
+      );
+
+      drop.innerHTML = '';
+      localMatches.forEach(hosp => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.onclick = () => {
+          selectDestinationHospital(hosp.id);
+          drop.classList.add('hidden');
+        };
+        item.className = 'w-full text-left p-2 rounded-lg hover:bg-sky-500/25 flex items-center justify-between gap-2 transition-colors';
+        item.innerHTML = `
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-white truncate">${hosp.name}</p>
+            <p class="text-[10px] text-slate-300 truncate">${hosp.address}</p>
+          </div>
+          <span class="text-[11px] font-mono font-bold text-sky-300 shrink-0">${hosp.distance}</span>
+        `;
+        drop.appendChild(item);
+      });
+
+      if (geocodeDebounceTimer) {
+        clearTimeout(geocodeDebounceTimer);
+        geocodeDebounceTimer = null;
+      }
+
+      if (query.length >= 2) {
+        const loadingHint = document.createElement('div');
+        loadingHint.id = 'webSearchStatusRow';
+        loadingHint.className = 'px-2 py-1.5 text-[10px] font-mono text-sky-300/80 flex items-center gap-1.5';
+        loadingHint.innerHTML = '<i class="fa-solid fa-globe text-[10px]"></i><span>Searching live places...</span>';
+        drop.appendChild(loadingHint);
+
+        geocodeDebounceTimer = setTimeout(async () => {
+          try {
+            const token = window.APP_CONFIG.VITE_MAPBOX_ACCESS_TOKEN;
+            const currentWp = (activeHospital.routeWaypoints && activeHospital.routeWaypoints[currentWaypointIndex])
+              ? activeHospital.routeWaypoints[currentWaypointIndex]
+              : { coord: [12.9562, 77.7011] };
+            const prox = `${currentWp.coord[1]},${currentWp.coord[0]}`;
+            const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?proximity=${prox}&country=in&limit=5&access_token=${token}`;
+            const res = await fetch(url);
+            const statusRow = document.getElementById('webSearchStatusRow');
+            if (statusRow) statusRow.remove();
+
+            if (!res.ok) return;
+            const data = await res.json();
+            const features = data.features || [];
+
+            if (features.length === 0 && localMatches.length === 0) {
+              drop.innerHTML = `<div class="p-2 text-xs text-slate-400 text-center">No matching places found</div>`;
+              return;
+            }
+
+            features.forEach(feat => {
+              const placeName = feat.text || feat.place_name.split(',')[0];
+              const fullAddress = feat.place_name || '';
+              if (localMatches.some(m => m.name.toLowerCase() === placeName.toLowerCase())) return;
+
+              const [lng, lat] = feat.center;
+              const distKm = calculateDistanceKm(currentWp.coord[0], currentWp.coord[1], lat, lng);
+              const estMins = Math.max(2, Math.round((parseFloat(distKm) / 42) * 60));
+
+              const webItem = document.createElement('button');
+              webItem.type = 'button';
+              webItem.onclick = () => {
+                selectCustomDestination({
+                  id: 'live_' + feat.id,
+                  name: placeName,
+                  address: fullAddress,
+                  distance: `${distKm} km`,
+                  etaMins: estMins,
+                  coord: [lat, lng]
+                });
+                drop.classList.add('hidden');
+              };
+              webItem.className = 'w-full text-left p-2 rounded-lg hover:bg-sky-500/25 flex items-center justify-between gap-2 transition-colors border-t border-white/5';
+              webItem.innerHTML = `
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-white truncate">${placeName}</p>
+                  <p class="text-[10px] text-slate-300 truncate">${fullAddress}</p>
+                </div>
+                <span class="text-[11px] font-mono font-bold text-sky-300 shrink-0">${distKm} km</span>
+              `;
+              drop.appendChild(webItem);
+            });
+          } catch (err) {
+            const statusRow = document.getElementById('webSearchStatusRow');
+            if (statusRow) statusRow.remove();
+          }
+        }, 280);
+      } else if (localMatches.length === 0) {
+        drop.innerHTML = `<div class="p-2 text-xs text-slate-400 text-center">Type any hospital, street, or landmark</div>`;
+      }
+    }
+
+    function selectCustomDestination(placeObj) {
+      const existingWps = activeHospital.routeWaypoints || [];
+      const currentStart = existingWps[Math.min(currentWaypointIndex, Math.max(0, existingWps.length - 1))] || {
+        coord: [12.9562, 77.7011],
+        street: 'HAL Old Airport Road, Near Marathahalli Bridge, Bengaluru'
+      };
+
+      const customTarget = {
+        id: placeObj.id,
+        name: placeObj.name,
+        address: placeObj.address,
+        distance: placeObj.distance,
+        etaMins: placeObj.etaMins,
+        coord: placeObj.coord,
+        routeWaypoints: [
+          {
+            coord: currentStart.coord,
+            street: currentStart.street,
+            distNext: placeObj.distance,
+            instr: `Proceed toward ${placeObj.name}`,
+            icon: 'fa-arrow-up',
+            rem: placeObj.distance
+          },
+          {
+            coord: placeObj.coord,
+            street: placeObj.address,
+            distNext: '0 m',
+            instr: `Arrived at ${placeObj.name}`,
+            icon: 'fa-location-dot',
+            rem: '0.0 km'
+          }
+        ]
+      };
+
+      activeHospital = customTarget;
+      currentWaypointIndex = 0;
+
+      document.getElementById('destinationSearchInput').value = customTarget.name;
+      document.getElementById('liveEtaReadout').textContent = `${customTarget.etaMins < 10 ? '0' : ''}${customTarget.etaMins} min`;
+
+      updateTurnByTurnUI();
+      renderQuickHospitalList();
+      drawActiveRouteOnMapbox();
+      if (typeof syncTelemetryUpstream === 'function') syncTelemetryUpstream();
+    }
+
+    function selectDestinationHospital(hospId) {
+      const found = HOSPITALS_DB.find(h => h.id === hospId);
+      if (!found) return;
+
+      activeHospital = found;
+      currentWaypointIndex = 0;
+
+      document.getElementById('destinationSearchInput').value = found.name;
+      document.getElementById('liveEtaReadout').textContent = `${found.etaMins < 10 ? '0' : ''}${found.etaMins} min`;
+
+      updateTurnByTurnUI();
+      renderQuickHospitalList();
+      drawActiveRouteOnMapbox();
+      if (typeof syncTelemetryUpstream === 'function') syncTelemetryUpstream();
+    }
+
+    function clearDestinationSearch() {
+      const input = document.getElementById('destinationSearchInput');
+      input.value = '';
+      input.focus();
+      showDestinationDropdown();
+    }
+
+    // Backend Linkage Hook: Recalculate & Broadcast New Route to Void Linux Admin Console
+    function requestNewRoute() {
+      drawActiveRouteOnMapbox();
+      if (typeof syncTelemetryUpstream === 'function') syncTelemetryUpstream(true);
+    }
+
+    // =========================================================================
+    // MAPBOX GL JS, LIVE TRAFFIC V1 & DIRECTIONS ROUTING
+    // =========================================================================
+    function initMapboxMap() {
+      const container = document.getElementById('mapboxContainer');
+      if (!container || typeof mapboxgl === 'undefined') return;
+
+      mapboxgl.accessToken = window.APP_CONFIG.VITE_MAPBOX_ACCESS_TOKEN;
+
+      mapboxMap = new mapboxgl.Map({
+        container: 'mapboxContainer',
+        style: window.APP_CONFIG.MAPBOX_STYLE_URL,
+        center: [77.6780, 12.9580],
+        zoom: 13.5,
+        pitch: 45,
+        bearing: -15,
+        antialias: true
+      });
+
+      mapboxMap.on('load', function () {
+        mapboxMap.resize();
+        ensureMapboxTrafficLayer();
+        updateTurnByTurnUI();
+        drawActiveRouteOnMapbox();
+        startAmbulanceRealTimeLoop();
+      });
+
+      mapboxMap.on('dragstart', function () {
+        if (isCameraLockedToAmbulance) {
+          setCameraFollowLock(false);
+        }
+      });
+
+      mapboxMap.on('zoom', function () {
+        syncAmbulanceMarkerVisualState();
+      });
+
+      mapboxMap.on('pitch', function () {
+        syncAmbulanceMarkerVisualState();
+      });
+
+      mapboxMap.on('style.load', function () {
+        ensureMapboxTrafficLayer();
+      });
+    }
+
+    function setCameraFollowLock(locked) {
+      isCameraLockedToAmbulance = locked;
+      const btn = document.getElementById('btnCameraLockToggle');
+      const icon = document.getElementById('cameraLockIcon');
+      if (!btn || !icon) return;
+
+      if (locked) {
+        icon.className = 'fa-solid fa-crosshairs text-sky-400 text-xs';
+        if (mapboxMap && activeRouteGeometry.length >= 2) {
+          const pose = getPointAtRouteDistance(routeDistanceTraveledMeters);
+          if (pose) {
+            mapboxMap.easeTo({
+              center: pose.lngLat,
+              bearing: pose.bearing,
+              pitch: 55,
+              zoom: Math.max(mapboxMap.getZoom(), 16.5),
+              duration: 450
+            });
+          }
+        }
+      } else {
+        icon.className = 'fa-solid fa-hand text-slate-300 text-xs';
+      }
+    }
+
+    function toggleCameraFollowLock() {
+      setCameraFollowLock(!isCameraLockedToAmbulance);
+    }
+
+    function ensureMapboxTrafficLayer() {
+      if (!mapboxMap || !mapboxMap.isStyleLoaded()) return;
+
+      if (!mapboxMap.getSource('mapbox-traffic')) {
+        mapboxMap.addSource('mapbox-traffic', {
+          type: 'vector',
+          url: 'mapbox://mapbox.mapbox-traffic-v1'
+        });
+      }
+
+      if (!mapboxMap.getLayer('traffic-congestion-layer')) {
+        const layers = mapboxMap.getStyle().layers || [];
+        let firstSymbolId = null;
+        for (let i = 0; i < layers.length; i++) {
+          if (layers[i].type === 'symbol') {
+            firstSymbolId = layers[i].id;
+            break;
+          }
+        }
+
+        const trafficLayerDef = {
+          id: 'traffic-congestion-layer',
+          type: 'line',
+          source: 'mapbox-traffic',
+          'source-layer': 'traffic',
+          filter: ['in', ['get', 'congestion'], ['literal', ['moderate', 'heavy', 'severe']]],
+          layout: {
+            'line-join': 'round',
+            'line-cap': 'round'
+          },
+          paint: {
+            'line-width': [
+              'interpolate', ['linear'], ['zoom'],
+              10, 2.5,
+              14, 5,
+              18, 8.5
+            ],
+            'line-color': [
+              'match', ['get', 'congestion'],
+              'moderate', '#F1C40F',
+              'heavy', '#F39C12',
+              'severe', '#E53935',
+              'rgba(0,0,0,0)'
+            ],
+            'line-opacity': 0.92
+          }
+        };
+
+        if (firstSymbolId) {
+          mapboxMap.addLayer(trafficLayerDef, firstSymbolId);
+        } else {
+          mapboxMap.addLayer(trafficLayerDef);
+        }
+      }
+    }
+
+    async function drawActiveRouteOnMapbox() {
+      if (!mapboxMap) return;
+      if (!mapboxMap.isStyleLoaded()) {
+        mapboxMap.once('load', drawActiveRouteOnMapbox);
+        return;
+      }
+
+      ensureMapboxTrafficLayer();
+
+      const waypoints = activeHospital.routeWaypoints || [];
+      if (waypoints.length === 0) return;
+
+      const currentWp = waypoints[Math.min(currentWaypointIndex, waypoints.length - 1)];
+      const destWp = waypoints[waypoints.length - 1];
+
+      const startLngLat = [currentWp.coord[1], currentWp.coord[0]];
+      const endLngLat = [destWp.coord[1], destWp.coord[0]];
+
+      updateAmbulanceAndHospitalMarkers(startLngLat, endLngLat);
+
+      let routeCoords = [startLngLat, endLngLat];
+
+      if (currentWaypointIndex < waypoints.length - 1) {
+        try {
+          const token = window.APP_CONFIG.VITE_MAPBOX_ACCESS_TOKEN;
+          const url = `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${startLngLat[0]},${startLngLat[1]};${endLngLat[0]},${endLngLat[1]}?geometries=geojson&overview=full&steps=true&access_token=${token}`;
+          const response = await fetch(url);
+          if (response.ok) {
+            const data = await response.json();
+            if (data.routes && data.routes.length > 0) {
+              routeCoords = data.routes[0].geometry.coordinates;
+            }
+          }
+        } catch (err) {
+          routeCoords = waypoints.slice(currentWaypointIndex).map(w => [w.coord[1], w.coord[0]]);
+        }
+      }
+
+      const geojson = {
+        type: 'Feature',
+        properties: {},
+        geometry: {
+          type: 'LineString',
+          coordinates: routeCoords
+        }
+      };
+
+      if (mapboxMap.getSource('ambulance-route')) {
+        mapboxMap.getSource('ambulance-route').setData(geojson);
+      } else {
+        mapboxMap.addSource('ambulance-route', {
+          type: 'geojson',
+          data: geojson
+        });
+
+        mapboxMap.addLayer({
+          id: 'ambulance-route-casing',
+          type: 'line',
+          source: 'ambulance-route',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': '#0369a1',
+            'line-width': 9,
+            'line-opacity': 0.9
+          }
+        });
+
+        mapboxMap.addLayer({
+          id: 'ambulance-route-line',
+          type: 'line',
+          source: 'ambulance-route',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': '#38bdf8',
+            'line-width': 5,
+            'line-opacity': 1
+          }
+        });
+      }
+
+      if (routeCoords.length >= 2) {
+        setActiveRouteGeometry(routeCoords);
+        if (isCameraLockedToAmbulance) {
+          const startPose = getPointAtRouteDistance(0);
+          if (startPose) {
+            mapboxMap.easeTo({
+              center: startPose.lngLat,
+              bearing: startPose.bearing,
+              pitch: 55,
+              zoom: 16.5,
+              duration: 700
+            });
+          }
+        } else {
+          const bounds = new mapboxgl.LngLatBounds();
+          routeCoords.forEach(c => bounds.extend(c));
+          mapboxMap.fitBounds(bounds, {
+            padding: { top: 90, bottom: 90, left: 60, right: 60 },
+            maxZoom: 15.8,
+            duration: 700
+          });
+        }
+      }
+      if (typeof syncTelemetryUpstream === 'function') syncTelemetryUpstream();
+    }
+
+    function haversineMeters(lngLatA, lngLatB) {
+      const R = 6371000;
+      const lat1 = lngLatA[1] * Math.PI / 180;
+      const lat2 = lngLatB[1] * Math.PI / 180;
+      const dLat = (lngLatB[1] - lngLatA[1]) * Math.PI / 180;
+      const dLng = (lngLatB[0] - lngLatA[0]) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function computeBearingDeg(lngLatA, lngLatB) {
+      const lat1 = lngLatA[1] * Math.PI / 180;
+      const lat2 = lngLatB[1] * Math.PI / 180;
+      const dLng = (lngLatB[0] - lngLatA[0]) * Math.PI / 180;
+      const y = Math.sin(dLng) * Math.cos(lat2);
+      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+      return ((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360;
+    }
+
+    function setActiveRouteGeometry(coords) {
+      activeRouteGeometry = coords.slice();
+      activeRouteCumulativeMeters = [0];
+      let total = 0;
+      for (let i = 1; i < activeRouteGeometry.length; i++) {
+        total += haversineMeters(activeRouteGeometry[i - 1], activeRouteGeometry[i]);
+        activeRouteCumulativeMeters.push(total);
+      }
+      activeRouteTotalMeters = total;
+      routeDistanceTraveledMeters = 0;
+    }
+
+    function getPointAtRouteDistance(distMeters) {
+      if (!activeRouteGeometry || activeRouteGeometry.length < 2) return null;
+      const clamped = Math.max(0, Math.min(distMeters, activeRouteTotalMeters));
+
+      let segIdx = 0;
+      while (segIdx < activeRouteCumulativeMeters.length - 2 && activeRouteCumulativeMeters[segIdx + 1] < clamped) {
+        segIdx++;
+      }
+
+      const segStartDist = activeRouteCumulativeMeters[segIdx];
+      const segEndDist = activeRouteCumulativeMeters[segIdx + 1];
+      const segLen = Math.max(0.001, segEndDist - segStartDist);
+      const t = Math.max(0, Math.min(1, (clamped - segStartDist) / segLen));
+
+      const p1 = activeRouteGeometry[segIdx];
+      const p2 = activeRouteGeometry[segIdx + 1];
+      const lng = p1[0] + (p2[0] - p1[0]) * t;
+      const lat = p1[1] + (p2[1] - p1[1]) * t;
+      const bearing = computeBearingDeg(p1, p2);
+
+      return { lngLat: [lng, lat], bearing: bearing };
+    }
+
+    function getRealTimeSpeedKmh() {
+      const el = document.getElementById('liveSpeedReadout');
+      if (!el) return 54;
+      const parsed = parseFloat(el.textContent);
+      return isNaN(parsed) ? 54 : parsed;
+    }
+
+    function shouldShow3DAmbulance() {
+      if (!mapboxMap) return false;
+      return mapboxMap.getZoom() >= 15.2 || mapboxMap.getPitch() >= 30;
+    }
+
+    function buildAmbulance2DMarkup() {
+      return `
+        <div class="w-9 h-9 rounded-full bg-sky-500 border-2 border-white shadow-[0_0_20px_rgba(56,189,248,0.85)] flex items-center justify-center text-white font-bold text-xs">
+          <i class="fa-solid fa-navigation"></i>
+        </div>
+      `;
+    }
+
+    function buildAmbulance3DMarkup() {
+      return `
+        <div class="amb-3d-shell relative flex items-center justify-center" style="width: 40px; height: 68px;">
+          <svg width="40" height="68" viewBox="0 0 40 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="6" width="28" height="58" rx="8" fill="rgba(2,6,23,0.45)" />
+            <rect x="7" y="5" width="26" height="58" rx="7" fill="#94a3b8" stroke="#0f172a" stroke-width="1.5" />
+            <rect x="9" y="4" width="22" height="55" rx="6" fill="url(#ambRoofGrad)" stroke="#ffffff" stroke-width="1" />
+            <path d="M10 12C10 7.5 13 5 20 5C27 5 30 7.5 30 12V16H10V12Z" fill="#e2e8f0" />
+            <path d="M11 14C11 11.5 14 10 20 10C26 10 29 11.5 29 14L27.5 20H12.5L11 14Z" fill="url(#windshieldGrad)" stroke="#38bdf8" stroke-width="0.6" />
+            <rect x="5" y="16" width="3.5" height="5" rx="1.5" fill="#cbd5e1" stroke="#0f172a" stroke-width="0.8" />
+            <rect x="31.5" y="16" width="3.5" height="5" rx="1.5" fill="#cbd5e1" stroke="#0f172a" stroke-width="0.8" />
+            <rect x="11" y="21" width="18" height="4.5" rx="2" fill="#0f172a" />
+            <rect x="12" y="21.8" width="6.5" height="3" rx="1" fill="#ef4444" class="amb-beacon-red" />
+            <rect x="19" y="21.8" width="2" height="3" fill="#f8fafc" />
+            <rect x="21.5" y="21.8" width="6.5" height="3" rx="1" fill="#38bdf8" class="amb-beacon-blue" />
+            <rect x="14" y="28" width="12" height="7" rx="2" fill="#cbd5e1" stroke="#94a3b8" stroke-width="0.8" />
+            <rect x="18.2" y="38" width="3.6" height="12" rx="0.8" fill="#dc2626" />
+            <rect x="14" y="42.2" width="12" height="3.6" rx="0.8" fill="#dc2626" />
+            <rect x="11" y="53" width="18" height="3.5" rx="1.2" fill="#0284c7" />
+            <ellipse cx="13" cy="5.5" rx="2.2" ry="1" fill="#fef08a" />
+            <ellipse cx="27" cy="5.5" rx="2.2" ry="1" fill="#fef08a" />
+            <defs>
+              <linearGradient id="ambRoofGrad" x1="20" y1="4" x2="20" y2="59" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#ffffff" />
+                <stop offset="1" stop-color="#cbd5e1" />
+              </linearGradient>
+              <linearGradient id="windshieldGrad" x1="20" y1="10" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0284c7" />
+                <stop offset="1" stop-color="#0f172a" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+      `;
+    }
+
+    function syncAmbulanceMarkerVisualState(forceRefresh = false) {
+      if (!ambulanceMarker || !mapboxMap) return;
+      const want3D = shouldShow3DAmbulance();
+      const el = ambulanceMarker.getElement();
+      if (!el) return;
+
+      if (forceRefresh || want3D !== isMarkerIn3DMode) {
+        isMarkerIn3DMode = want3D;
+        el.innerHTML = want3D ? buildAmbulance3DMarkup() : buildAmbulance2DMarkup();
+      }
+
+      if (want3D) {
+        const shell = el.querySelector('.amb-3d-shell');
+        if (shell) {
+          shell.style.transform = 'rotate(0deg)';
+        }
+      }
+    }
+
+    function startAmbulanceRealTimeLoop() {
+      if (lastSimFrameTime !== null) return;
+      lastSimFrameTime = performance.now();
+
+      function tick(now) {
+        const dtSec = Math.min((now - lastSimFrameTime) / 1000, 0.25);
+        lastSimFrameTime = now;
+
+        if (mapboxMap && activeRouteTotalMeters > 10 && activeRouteGeometry.length >= 2) {
+          const speedKmh = getRealTimeSpeedKmh();
+          const speedMetersPerSec = (speedKmh * 1000) / 3600;
+          routeDistanceTraveledMeters += speedMetersPerSec * dtSec;
+
+          if (routeDistanceTraveledMeters >= activeRouteTotalMeters) {
+            routeDistanceTraveledMeters = 0;
+          }
+
+          const pose = getPointAtRouteDistance(routeDistanceTraveledMeters);
+          if (pose && ambulanceMarker) {
+            currentAmbulanceHeading = pose.bearing;
+            ambulanceMarker.setLngLat(pose.lngLat);
+            ambulanceMarker.setRotation(pose.bearing);
+            syncAmbulanceMarkerVisualState(false);
+
+            if (isCameraLockedToAmbulance && !mapboxMap.isMoving()) {
+              mapboxMap.jumpTo({
+                center: pose.lngLat,
+                bearing: pose.bearing
+              });
+            }
+
+            const remMeters = Math.max(0, activeRouteTotalMeters - routeDistanceTraveledMeters);
+            const remKmStr = remMeters >= 1000
+              ? `${(remMeters / 1000).toFixed(1)} km`
+              : `${Math.round(remMeters)} m`;
+            const remEl = document.getElementById('tbtRemainingTotal');
+            if (remEl) remEl.textContent = remKmStr;
+
+            const etaMins = Math.max(1, Math.ceil((remMeters / Math.max(1, speedMetersPerSec)) / 60));
+            const etaEl = document.getElementById('liveEtaReadout');
+            if (etaEl) etaEl.textContent = `${etaMins < 10 ? '0' : ''}${etaMins} min`;
+
+            const progressRatio = routeDistanceTraveledMeters / activeRouteTotalMeters;
+            const wps = activeHospital.routeWaypoints || [];
+            if (wps.length > 0) {
+              const inferredIdx = Math.min(wps.length - 1, Math.floor(progressRatio * wps.length));
+              if (inferredIdx !== currentWaypointIndex) {
+                currentWaypointIndex = inferredIdx;
+                updateTurnByTurnUI();
+              }
+            }
+          }
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    function updateAmbulanceAndHospitalMarkers(ambLngLat, hospLngLat) {
+      if (!mapboxMap) return;
+
+      if (!ambulanceMarker) {
+        const el = document.createElement('div');
+        isMarkerIn3DMode = shouldShow3DAmbulance();
+        el.innerHTML = isMarkerIn3DMode ? buildAmbulance3DMarkup() : buildAmbulance2DMarkup();
+        ambulanceMarker = new mapboxgl.Marker({
+          element: el,
+          rotationAlignment: 'map',
+          pitchAlignment: 'map'
+        })
+          .setLngLat(ambLngLat)
+          .setRotation(currentAmbulanceHeading)
+          .addTo(mapboxMap);
+        syncAmbulanceMarkerVisualState(true);
+      } else {
+        ambulanceMarker.setLngLat(ambLngLat);
+        ambulanceMarker.setRotation(currentAmbulanceHeading);
+        syncAmbulanceMarkerVisualState(false);
+      }
+
+      if (!hospitalMarker) {
+        const hEl = document.createElement('div');
+        hEl.className = 'w-8 h-8 rounded-xl bg-red-600 border-2 border-white shadow-lg flex items-center justify-center text-white';
+        hEl.innerHTML = '<i class="fa-solid fa-hospital text-xs"></i>';
+        hospitalMarker = new mapboxgl.Marker({ element: hEl }).setLngLat(hospLngLat).addTo(mapboxMap);
+      } else {
+        hospitalMarker.setLngLat(hospLngLat);
+      }
+    }
+
+    function truncateCompactText(text, maxLen) {
+      if (!text) return '';
+      if (text.length <= maxLen) return text;
+      return text.slice(0, maxLen - 3).trim() + '...';
+    }
+
+    function updateTurnByTurnUI() {
+      const waypoints = activeHospital.routeWaypoints || [];
+      if (waypoints.length === 0) return;
+      const wp = waypoints[Math.min(currentWaypointIndex, waypoints.length - 1)];
+
+      const distEl = document.getElementById('tbtDistance');
+      const instrEl = document.getElementById('tbtInstruction');
+      const iconEl = document.getElementById('tbtTurnIcon');
+      const remEl = document.getElementById('tbtRemainingTotal');
+      const streetEl = document.getElementById('currentStreetName');
+
+      if (distEl) distEl.textContent = wp.distNext;
+      if (instrEl) instrEl.textContent = truncateCompactText(wp.instr, 36);
+      if (iconEl) iconEl.className = `fa-solid ${wp.icon} text-xl`;
+      if (remEl) remEl.textContent = wp.rem;
+      if (streetEl) streetEl.textContent = wp.street;
+    }
+
+    function advanceSimulationStep() {
+      const waypoints = activeHospital.routeWaypoints || [];
+      if (waypoints.length === 0) return;
+
+      currentWaypointIndex = (currentWaypointIndex + 1) % waypoints.length;
+      if (activeRouteTotalMeters > 0 && waypoints.length > 1) {
+        routeDistanceTraveledMeters = (currentWaypointIndex / (waypoints.length - 1)) * activeRouteTotalMeters * 0.92;
+      }
+      const remainingSteps = waypoints.length - 1 - currentWaypointIndex;
+      const estMins = Math.max(0, Math.round((activeHospital.etaMins * remainingSteps) / Math.max(1, waypoints.length - 1)));
+
+      const etaEl = document.getElementById('liveEtaReadout');
+      if (etaEl) etaEl.textContent = `${estMins < 10 ? '0' : ''}${estMins} min`;
+
+      updateTurnByTurnUI();
+      if (activeRouteGeometry.length >= 2) {
+        const pose = getPointAtRouteDistance(routeDistanceTraveledMeters);
+        if (pose && ambulanceMarker) {
+          currentAmbulanceHeading = pose.bearing;
+          ambulanceMarker.setLngLat(pose.lngLat);
+          ambulanceMarker.setRotation(pose.bearing);
+          syncAmbulanceMarkerVisualState(false);
+        }
+      }
+      if (typeof syncTelemetryUpstream === 'function') syncTelemetryUpstream();
+    }
+
+    function showClinicalDropdown() {
+      renderClinicalDropdown();
+      document.getElementById('clinicalAutofillDropdown').classList.remove('hidden');
+    }
+
+    function renderClinicalDropdown() {
+      const input = document.getElementById('clinicalReqInput');
+      const drop = document.getElementById('clinicalAutofillDropdown');
+      const query = (input.value || '').trim().toLowerCase();
+
+      const matches = CLINICAL_REQUIREMENTS_DB.filter(item =>
+        item.toLowerCase().includes(query) && !selectedRequirements.includes(item)
+      );
+
+      drop.innerHTML = '';
+      if (matches.length === 0) {
+        if (query.length > 0) {
+          const customBtn = document.createElement('button');
+          customBtn.type = 'button';
+          customBtn.onclick = () => addClinicalRequirement(input.value.trim());
+          customBtn.className = 'w-full text-left p-2 rounded-lg hover:bg-sky-500/25 text-xs font-semibold text-sky-300';
+          customBtn.textContent = `+ Add "${input.value.trim()}"`;
+          drop.appendChild(customBtn);
+        } else {
+          drop.innerHTML = `<div class="p-2 text-xs text-slate-400 text-center">All standard requirements selected</div>`;
+        }
+        return;
+      }
+
+      matches.forEach(req => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => addClinicalRequirement(req);
+        btn.className = 'w-full text-left p-2 rounded-lg hover:bg-sky-500/25 text-xs font-semibold text-white flex items-center justify-between';
+        btn.innerHTML = `<span>${req}</span><i class="fa-solid fa-plus text-sky-400 text-[10px]"></i>`;
+        drop.appendChild(btn);
+      });
+    }
+
+    function addClinicalRequirement(reqText) {
+      if (!reqText || selectedRequirements.includes(reqText)) return;
+      selectedRequirements.push(reqText);
+      document.getElementById('clinicalReqInput').value = '';
+      document.getElementById('clinicalAutofillDropdown').classList.add('hidden');
+      renderSelectedRequirements();
+      if (typeof syncTelemetryUpstream === 'function') syncTelemetryUpstream();
+    }
+
+    function removeClinicalRequirement(reqText) {
+      selectedRequirements = selectedRequirements.filter(r => r !== reqText);
+      renderSelectedRequirements();
+      if (typeof syncTelemetryUpstream === 'function') syncTelemetryUpstream();
+    }
+
+    function clearClinicalSearch() {
+      const input = document.getElementById('clinicalReqInput');
+      input.value = '';
+      input.focus();
+      showClinicalDropdown();
+    }
+
+    function renderSelectedRequirements() {
+      const container = document.getElementById('selectedRequirementsChips');
+      const countEl = document.getElementById('selectedReqCount');
+      if (countEl) countEl.textContent = `${selectedRequirements.length} Selected`;
+      if (!container) return;
+
+      container.innerHTML = '';
+      selectedRequirements.forEach(req => {
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/35 text-[10px] font-semibold text-sky-200';
+        chip.innerHTML = `
+          <span>${req}</span>
+          <button type="button" onclick="removeClinicalRequirement('${req.replace(/'/g, "\\'")}')" class="text-sky-300 hover:text-white">
+            <i class="fa-solid fa-xmark text-[9px]"></i>
+          </button>
+        `;
+        container.appendChild(chip);
+      });
+    }
+
+    // =========================================================================
+    // TELEMETRY CLOCK & VITALS UPDATES
+    // =========================================================================
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const el = document.getElementById('liveClockReadout');
+      if (el) el.textContent = `${hh}:${mm}`;
+    }
+
+    function simulateLiveVitals() {
+      const hr = 112 + Math.floor(Math.random() * 9);
+      const spo2 = 93 + Math.floor(Math.random() * 4);
+      const sys = 138 + Math.floor(Math.random() * 9);
+      const dia = 88 + Math.floor(Math.random() * 6);
+
+      const hrEl = document.getElementById('vitalHr');
+      const spo2El = document.getElementById('vitalSpo2');
+      const bpEl = document.getElementById('vitalBp');
+      if (hrEl) hrEl.textContent = hr;
+      if (spo2El) spo2El.textContent = `${spo2}%`;
+      if (bpEl) bpEl.textContent = `${sys}/${dia}`;
+    }
+
+    // =========================================================================
+    // EMERGENCY LIGHTBAR CONTROLS (Icon-Only + Hover / Long-Press Label Reveal)
+    // =========================================================================
+    function initSirenLongPressHandlers() {
+      const buttons = document.querySelectorAll('.siren-btn');
+      buttons.forEach(btn => {
+        let pressTimer = null;
+
+        const startPress = () => {
+          pressTimer = setTimeout(() => {
+            btn.classList.add('show-label');
+          }, 320);
+        };
+
+        const endPress = () => {
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+          setTimeout(() => {
+            btn.classList.remove('show-label');
+          }, 1200);
+        };
+
+        btn.addEventListener('touchstart', startPress, { passive: true });
+        btn.addEventListener('touchend', endPress);
+        btn.addEventListener('touchcancel', endPress);
+        btn.addEventListener('mousedown', startPress);
+        btn.addEventListener('mouseup', endPress);
+        btn.addEventListener('mouseleave', () => {
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+          btn.classList.remove('show-label');
+        });
+      });
+    }
+
+    function setLightMode(newMode) {
+      lightMode = newMode;
+      const mapBtns = {
+        OFF: document.getElementById('btnLightOff'),
+        STROBE: document.getElementById('btnLightStrobe'),
+        FLOOD: document.getElementById('btnLightFlood')
+      };
+
+      Object.keys(mapBtns).forEach(k => {
+        const btn = mapBtns[k];
+        if (!btn) return;
+        const hasLabel = btn.classList.contains('show-label');
+        if (k === newMode) {
+          btn.className = k === 'STROBE'
+            ? 'siren-btn liquid-pill-active beacon-strobe-active py-3.5 px-2 rounded-xl flex flex-col items-center justify-center text-white'
+            : 'siren-btn liquid-pill-active py-3.5 px-2 rounded-xl flex flex-col items-center justify-center text-white';
+        } else {
+          btn.className = 'siren-btn liquid-pill py-3.5 px-2 rounded-xl flex flex-col items-center justify-center text-slate-300';
+        }
+        if (hasLabel) btn.classList.add('show-label');
+      });
+
+      const modeCmd = (newMode === 'OFF') ? 'mode off' : (newMode === 'FLOOD' ? 'mode flood' : 'mode strobe');
+      sendToObuHardware(modeCmd);
+      if (backendSocket && backendSocket.readyState === WebSocket.OPEN) {
+        backendSocket.send(JSON.stringify(buildCurrentTelemetryPacket()));
+      }
+    }
+
+    // =========================================================================
+    // DUAL-MODE ESP32 OBU LINK (USB WEBSERIAL PRIMARY + ESP WI-FI FALLBACK)
+    // + TAILSCALE VOID LINUX BACKEND / SIGNAL HOST FAILOVER + CONSOLE-ONLY THEMES
+    // =========================================================================
+    const OBU_TERM_PASS = 'welcome';
+    let obuTermUnlocked = false;
+    let obuSerialPort = null;
+    let obuUsbConnected = false;
+    let espWifiHost = localStorage.getItem('gc_obu_esp_host') || '';
+    let rsuSharedHostUrl = localStorage.getItem('gc_rsu_wifi_host') || 'http://gcor-rsu.local';
+    let tailscaleWsUrl = localStorage.getItem('gc_void_backend_ws') || '';
+    let obuBrokerMode = localStorage.getItem('gc_obu_broker_mode') || 'SERVER'; // 'SERVER' or 'HOST'
+    let currentObuTheme = localStorage.getItem('gc_obu_theme') || 'charcoal';
+    let ambulanceUnitId = localStorage.getItem('gc_amb_id') || 'KA-01-ALS-01';
+    let isOutOfCoverageStuck = false;
+    let backendSocket = null;
+    let backendConnected = false;
+    let obuTerminalHistory = [];
+    let usbWriteQueue = Promise.resolve();
+    let selectedObuWifiSsid = '';
+    let ambulanceEnteredTargetPerimeter = false;
+
+    function applyObuConsoleTheme(themeName) {
+      const t = (themeName || 'charcoal').toLowerCase();
+      document.body.classList.remove('theme-charcoal', 'theme-emerald', 'theme-crimson');
+      if (t === 'charcoal' || t === 'grey' || t === 'gray') {
+        currentObuTheme = 'charcoal';
+        document.body.classList.add('theme-charcoal');
+      } else if (t === 'emerald' || t === 'green') {
+        currentObuTheme = 'emerald';
+        document.body.classList.add('theme-emerald');
+      } else if (t === 'crimson' || t === 'red') {
+        currentObuTheme = 'crimson';
+        document.body.classList.add('theme-crimson');
+      } else {
+        currentObuTheme = 'blue';
+      }
+      localStorage.setItem('gc_obu_theme', currentObuTheme);
+    }
+
+    function setObuBrokerMode(modeStr, syncHardware = true) {
+      obuBrokerMode = (modeStr || 'SERVER').toUpperCase();
+      localStorage.setItem('gc_obu_broker_mode', obuBrokerMode);
+      updateObuBridgeStatusUi();
+      if (syncHardware) {
+        sendToObuHardware(obuBrokerMode === 'HOST' ? 'mode host' : 'mode server');
+      }
+    }
+
+    function updateDriverStuckButtonUi() {
+      const btn = document.getElementById('btnDriverStuckToggle');
+      const lbl = document.getElementById('driverStuckBtnLabel');
+      if (!btn || !lbl) return;
+      if (isOutOfCoverageStuck) {
+        btn.className = 'bg-rose-600/85 border border-rose-300/70 px-2.5 h-8 rounded-xl flex items-center gap-1.5 text-[11px] font-bold text-white shrink-0 shadow-[0_0_16px_rgba(244,63,94,0.6)] transition-all';
+        lbl.textContent = 'Stuck Active';
+      } else {
+        btn.className = 'liquid-pill hover:bg-rose-500/25 border-rose-400/35 px-2.5 h-8 rounded-xl flex items-center gap-1.5 text-[11px] font-bold text-rose-200 hover:text-white shrink-0 transition-all';
+        lbl.textContent = 'Stuck';
+      }
+    }
+
+    function toggleDriverStuckAlert() {
+      isOutOfCoverageStuck = !isOutOfCoverageStuck;
+      ambulanceEnteredTargetPerimeter = false;
+      updateDriverStuckButtonUi();
+      syncTelemetryUpstream(true);
+    }
+
+    function openObuWifiPicker() {
+      document.getElementById('obuWifiPickerBox').classList.remove('hidden');
+      scanObuWifiNetworks();
+    }
+
+    function closeObuWifiPicker() {
+      document.getElementById('obuWifiPickerBox').classList.add('hidden');
+      document.getElementById('obuWifiPassPrompt').classList.add('hidden');
+    }
+
+    async function scanObuWifiNetworks() {
+      const list = document.getElementById('obuWifiListContainer');
+      list.innerHTML = '<div class="text-[11px] font-mono text-sky-300 py-1.5 text-center">Scanning nearby 2.4GHz Wi-Fi networks...</div>';
+      if (espWifiHost) {
+        try {
+          const res = await fetch(`${espWifiHost}/api/wifi/scan`);
+          const data = await res.json();
+          renderObuWifiList(data.networks || []);
+          return;
+        } catch (e) {}
+      }
+      if (obuUsbConnected) {
+        await sendToObuHardware('wifi scan');
+        return;
+      }
+      renderObuWifiList([
+        { ssid: 'Excitel_SIVAJAY_2.4Ghz', rssi: -52, secure: true },
+        { ssid: "Prasanth's Pixel", rssi: -60, secure: true }
+      ]);
+    }
+
+    function renderObuWifiList(networks) {
+      const list = document.getElementById('obuWifiListContainer');
+      list.innerHTML = '';
+      if (!networks.length) {
+        list.innerHTML = '<div class="text-[11px] font-mono text-slate-400 py-1.5 text-center">No networks found. Click Scan again.</div>';
+        return;
+      }
+      networks.forEach(net => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-950/70 hover:bg-sky-500/20 border border-white/10 flex items-center justify-between text-xs';
+        row.onclick = () => {
+          selectedObuWifiSsid = net.ssid;
+          document.getElementById('obuSelectedSsidLabel').textContent = net.ssid;
+          document.getElementById('obuWifiPassPrompt').classList.remove('hidden');
+          document.getElementById('obuWifiPassInput').value = '';
+          document.getElementById('obuWifiPassInput').focus();
+        };
+        const bars = net.rssi > -60 ? '▂▄▆█' : (net.rssi > -72 ? '▂▄▆' : '▂▄');
+        row.innerHTML = `<span class="font-semibold text-white truncate">${net.ssid}</span><span class="text-[10px] font-mono text-sky-300 shrink-0">${bars} ${net.secure ? '🔒' : ''}</span>`;
+        list.appendChild(row);
+      });
+    }
+
+    async function submitObuWifiConnect() {
+      const ssid = selectedObuWifiSsid;
+      const pass = document.getElementById('obuWifiPassInput').value;
+      if (!ssid) return;
+      appendObuTerm(`[WIFI-UI] Connecting OBU ESP32 to "${ssid}"...`, 'text-sky-300');
+      closeObuWifiPicker();
+      if (espWifiHost) {
+        try {
+          const res = await fetch(`${espWifiHost}/api/wifi/connect?ssid=${encodeURIComponent(ssid)}&pass=${encodeURIComponent(pass)}`);
+          const d = await res.json();
+          if (d.ip) {
+            espWifiHost = 'http://' + d.ip;
+            localStorage.setItem('gc_obu_esp_host', espWifiHost);
+            updateObuBridgeStatusUi();
+          }
+          appendObuTerm(`[WIFI-UI] ${d.message || 'Connected'}`, d.connected ? 'text-emerald-400 font-bold' : 'text-amber-300');
+          return;
+        } catch (e) {}
+      }
+      await sendToObuHardware(`set ssid ${ssid}`);
+      await sendToObuHardware(`set pass ${pass}`);
+      await sendToObuHardware('save');
+      await sendToObuHardware('wifi connect');
+    }
+
+    // Dual-mode hardware dispatch: Queued Primary USB Serial -> Fallback ESP32 Wi-Fi HTTP
+    function sendToObuHardware(cmdOrJson) {
+      if (obuUsbConnected && obuSerialPort && obuSerialPort.writable) {
+        usbWriteQueue = usbWriteQueue.then(async () => {
+          if (!obuUsbConnected || !obuSerialPort || !obuSerialPort.writable) return;
+          const writer = obuSerialPort.writable.getWriter();
+          try {
+            await writer.write(new TextEncoder().encode(cmdOrJson + '\n'));
+            await new Promise(r => setTimeout(r, 25));
+          } finally {
+            writer.releaseLock();
+          }
+        }).catch(() => {
+          obuUsbConnected = false;
+          updateObuBridgeStatusUi();
+        });
+        return usbWriteQueue;
+      }
+      // Fallback: Wi-Fi HTTP to ESP32 OBU on shared Wi-Fi network
+      if (espWifiHost) {
+        return fetch(`${espWifiHost}/api/cmd?c=${encodeURIComponent(cmdOrJson)}`, { mode: 'no-cors' }).catch(() => {});
+      }
+      return Promise.resolve();
+    }
+
+    function updateObuBridgeStatusUi() {
+      const dot = document.getElementById('obuLinkStatusDot');
+      const summary = document.getElementById('termLinkSummary');
+      if (dot) {
+        if (obuUsbConnected && (backendConnected || obuBrokerMode === 'HOST')) dot.className = 'absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400';
+        else if (obuUsbConnected || backendConnected) dot.className = 'absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-sky-400';
+        else dot.className = 'absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-400';
+      }
+      if (summary) {
+        summary.textContent = `ID: ${ambulanceUnitId} | MODE: ${obuBrokerMode} | USB: ${obuUsbConnected ? 'ONLINE' : 'OFFLINE'} | RSU-HOST: ${rsuSharedHostUrl || 'NOT SET'}`;
+      }
+    }
+
+    function openObuTerminalModal() {
+      const modal = document.getElementById('obuTerminalModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      updateObuBridgeStatusUi();
+
+      if (obuTermUnlocked) {
+        document.getElementById('termAuthGate').classList.add('hidden');
+        const shell = document.getElementById('termUnlockedShell');
+        shell.classList.remove('hidden');
+        shell.classList.add('flex');
+        setTimeout(() => document.getElementById('obuTermCmdInput').focus(), 80);
+      } else {
+        document.getElementById('termAuthGate').classList.remove('hidden');
+        document.getElementById('termUnlockedShell').classList.add('hidden');
+        setTimeout(() => document.getElementById('termPasswordInput').focus(), 80);
+      }
+    }
+
+    function closeObuTerminalModal() {
+      const modal = document.getElementById('obuTerminalModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function unlockObuTerminal() {
+      const pwd = document.getElementById('termPasswordInput').value;
+      const err = document.getElementById('termAuthError');
+      if (pwd === OBU_TERM_PASS) {
+        obuTermUnlocked = true;
+        err.classList.add('hidden');
+        document.getElementById('termPasswordInput').value = '';
+        document.getElementById('termAuthGate').classList.add('hidden');
+        const shell = document.getElementById('termUnlockedShell');
+        shell.classList.remove('hidden');
+        shell.classList.add('flex');
+        if (obuTerminalHistory.length === 0) {
+          appendObuTerm('OBU Diagnostic & Tailscale Bridge Shell unlocked. Type "help" for commands.', 'text-sky-300 font-semibold');
+        }
+        setTimeout(() => document.getElementById('obuTermCmdInput').focus(), 80);
+      } else {
+        err.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('termPasswordInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') unlockObuTerminal();
+    });
+
+    document.getElementById('obuTermCmdInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.value.trim()) {
+        runObuTermCmd(e.target.value.trim());
+        e.target.value = '';
+      }
+    });
+
+    async function connectObuUsbSerial() {
+      if (!navigator.serial) {
+        appendObuTerm('[ERR] WebSerial requires Chrome/Edge. Falling back to ESP Wi-Fi HTTP.', 'text-amber-300');
+        return;
+      }
+      try {
+        obuSerialPort = await navigator.serial.requestPort();
+        await obuSerialPort.open({ baudRate: 115200 });
+        obuUsbConnected = true;
+        updateObuBridgeStatusUi();
+        appendObuTerm('[USB] Connected to ESP32 OBU @ 115200 baud (Primary Link Active).', 'text-emerald-400 font-semibold');
+        readObuUsbLoop();
+        syncTelemetryUpstream(true);
+      } catch (err) {
+        appendObuTerm(`[USB-WARN] ${err.message}${espWifiHost ? ' — Wi-Fi fallback ready at ' + espWifiHost : ''}`, 'text-amber-300');
+      }
+    }
+
+    async function readObuUsbLoop() {
+      let buf = '';
+      const decoder = new TextDecoder();
+      while (obuSerialPort && obuSerialPort.readable && obuUsbConnected) {
+        const reader = obuSerialPort.readable.getReader();
+        try {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            const lines = buf.split('\n');
+            buf = lines.pop();
+            for (const line of lines) {
+              const clean = line.trim();
+              if (!clean) continue;
+              // Auto-capture ESP32 assigned local Wi-Fi IP when it connects to router/hotspot
+              const ipMatch = clean.match(/\[WIFI-IP\]\s*(http:\/\/[0-9.]+)/i);
+              if (ipMatch) {
+                espWifiHost = ipMatch[1];
+                localStorage.setItem('gc_obu_esp_host', espWifiHost);
+                updateObuBridgeStatusUi();
+              }
+              if (clean.startsWith('[WIFI-SCAN] ')) {
+                try {
+                  const parsed = JSON.parse(clean.substring(12));
+                  renderObuWifiList(parsed.networks || []);
+                } catch (e) {}
+                continue;
+              }
+              appendObuTerm(`[ESP32-OBU] ${clean}`, 'text-slate-300');
+            }
+          }
+        } catch (e) {
+          obuUsbConnected = false;
+          updateObuBridgeStatusUi();
+          appendObuTerm('[USB] Disconnected. Auto-switching to ESP32 Wi-Fi HTTP fallback.', 'text-amber-300');
+        } finally {
+          reader.releaseLock();
+        }
+      }
+    }
+
+    function connectVoidLinuxBackend(customUrl) {
+      if (customUrl) {
+        tailscaleWsUrl = customUrl;
+        localStorage.setItem('gc_void_backend_ws', tailscaleWsUrl);
+      }
+      if (!tailscaleWsUrl) return;
+      if (backendSocket) {
+        try { backendSocket.close(); } catch (e) {}
+      }
+      try {
+        backendSocket = new WebSocket(tailscaleWsUrl);
+        backendSocket.onopen = () => {
+          backendConnected = true;
+          updateObuBridgeStatusUi();
+          appendObuTerm(`[VOID-WS] Connected to Void Linux Server at ${tailscaleWsUrl}`, 'text-emerald-400 font-semibold');
+          syncTelemetryUpstream(true);
+        };
+        backendSocket.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.type === 'VERIFY_RESULT') {
+              appendObuTerm(`[VERIFY-RES] ${msg.status}: ${msg.message}`, msg.approved ? 'text-emerald-400 font-bold' : 'text-amber-300');
+            } else if (msg.type === 'RSU_TELEMETRY' && isOutOfCoverageStuck) {
+              const rsuState = msg.raw || msg;
+              if (rsuState.inside_perimeter) {
+                ambulanceEnteredTargetPerimeter = true;
+              } else if (ambulanceEnteredTargetPerimeter && !rsuState.inside_perimeter) {
+                // Ambulance crossed the signal and exited perimeter -> restore normal signal cycle
+                isOutOfCoverageStuck = false;
+                ambulanceEnteredTargetPerimeter = false;
+                updateDriverStuckButtonUi();
+                appendObuTerm('[AUTO-RESTORE] Ambulance crossed & exited signal perimeter — restoring normal signal cycle.', 'text-emerald-400 font-bold');
+                syncTelemetryUpstream(true);
+              }
+            }
+          } catch (e) {}
+        };
+        backendSocket.onclose = () => {
+          backendConnected = false;
+          updateObuBridgeStatusUi();
+        };
+        backendSocket.onerror = () => {
+          backendConnected = false;
+          updateObuBridgeStatusUi();
+        };
+      } catch (e) {
+        appendObuTerm(`[VOID-WS-ERR] ${e.message}`, 'text-rose-400');
+      }
+    }
+
+    function appendObuTerm(text, colorClass = 'text-slate-200') {
+      const box = document.getElementById('obuTermOutput');
+      if (!box) return;
+      const line = `[${new Date().toLocaleTimeString()}] ${text}`;
+      obuTerminalHistory.push(line);
+      const div = document.createElement('div');
+      div.className = colorClass;
+      div.textContent = line;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function buildCurrentTelemetryPacket() {
+      const street = (document.getElementById('currentStreetName')?.textContent || 'HAL Old Airport Rd').trim();
+      const dest = (document.getElementById('destinationSearchInput')?.value || activeHospital.name).trim();
+      const pose = getPointAtRouteDistance(routeDistanceTraveledMeters);
+      const oCoords = pose ? `${pose.lngLat[1].toFixed(5)}, ${pose.lngLat[0].toFixed(5)}` : '12.9562, 77.7011';
+      const dCoords = activeHospital && activeHospital.coord ? `${activeHospital.coord[0].toFixed(5)}, ${activeHospital.coord[1].toFixed(5)}` : '12.9582, 77.6485';
+
+      return {
+        type: 'OBU_TELEMETRY',
+        ambulance_id: ambulanceUnitId,
+        integrity_token: 'GCOR_AES128_VERIFIED_UNIT',
+        location: street,
+        destination: dest,
+        origin_coords: oCoords,
+        dest_coords: dCoords,
+        severity: currentSeverity,
+        vitals: selectedRequirements.join(', '),
+        light_mode: lightMode,
+        sos: lightMode === 'OFF' ? 'STANDBY' : 'EMERGENCY SOS ACTIVE',
+        is_stuck: isOutOfCoverageStuck,
+        target_signal_id: 'RSU-HAL-01',
+        route_geometry: activeRouteGeometry
+      };
+    }
+
+    function syncTelemetryUpstream(immediate = false) {
+      const pkt = buildCurrentTelemetryPacket();
+      // Compact hardware packet (<140 bytes) so UART RX never overflows
+      const compactHwPkt = {
+        location: pkt.location.slice(0, 32),
+        destination: pkt.destination.slice(0, 32),
+        origin_coords: pkt.origin_coords,
+        dest_coords: pkt.dest_coords,
+        light_mode: pkt.light_mode,
+        is_stuck: pkt.is_stuck
+      };
+      sendToObuHardware('JSON:' + JSON.stringify(compactHwPkt));
+
+      const wsOnline = backendSocket && backendSocket.readyState === WebSocket.OPEN;
+      if (obuBrokerMode === 'SERVER' && wsOnline) {
+        backendSocket.send(JSON.stringify(pkt));
+      }
+
+      // Always sync stuck requests to the shared RSU Wi-Fi host when in HOST mode OR when Void Linux WS is offline
+      if ((obuBrokerMode === 'HOST' || !wsOnline) && (immediate || pkt.is_stuck)) {
+        const targetHost = rsuSharedHostUrl || 'http://gcor-rsu.local';
+        const q = new URLSearchParams({
+          active: pkt.is_stuck ? '1' : '0',
+          amb_id: pkt.ambulance_id,
+          loc: pkt.location,
+          dest: pkt.destination,
+          reason: pkt.is_stuck ? 'Stuck in traffic / outside RF perimeter' : 'Normal transit'
+        });
+        fetch(`${targetHost}/api/stuck?${q.toString()}`)
+          .then(r => r.json())
+          .then(d => {
+            if (d.rsu_ip && d.rsu_ip !== '0.0.0.0') {
+              rsuSharedHostUrl = 'http://' + d.rsu_ip;
+              localStorage.setItem('gc_rsu_wifi_host', rsuSharedHostUrl);
+              updateObuBridgeStatusUi();
+            }
+            if (immediate) {
+              appendObuTerm(`[HOST-VERIFY] Signal RSU (${targetHost}) updated stuck=${pkt.is_stuck ? 'ON' : 'OFF'} -> Phase: ${d.phase}`, 'text-emerald-400 font-bold');
+            }
+          })
+          .catch(() => {
+            if (immediate && pkt.is_stuck) {
+              appendObuTerm(`[FALLBACK] RSU Wi-Fi Host (${targetHost}) unreachable from browser — ESP32 OBU hardware & RF beacon handling relay.`, 'text-amber-300');
+            }
+          });
+      }
+
+      if (immediate && pkt.is_stuck) {
+        appendObuTerm(`[STUCK-REQ] Out-of-coverage verification request transmitted for ${ambulanceUnitId} -> RSU-HAL-01`, 'text-rose-300 font-bold');
+      }
+    }
+
+    // Periodic 3.0s sync to Void Linux backend & ESP32 OBU
+    setInterval(() => {
+      syncTelemetryUpstream(false);
+    }, 3000);
+
+    async function runObuTermCmd(rawCmd) {
+      appendObuTerm(`root@obu-v2x:~# ${rawCmd}`, 'text-sky-400 font-bold');
+      const parts = rawCmd.trim().split(/\s+/);
+      const cmd = parts[0].toLowerCase();
+
+      if (cmd === 'clear') {
+        document.getElementById('obuTermOutput').innerHTML = '';
+        obuTerminalHistory = [];
+        return;
+      }
+      if (cmd === 'help') {
+        appendObuTerm(
+          'Available Commands:\n' +
+          '  theme <charcoal|blue|emerald|crimson> - Switch UI theme (console-only)\n' +
+          '  mode <server|host>        - Switch Void Linux Server vs Signal RSU Host mode\n' +
+          '  rsu ip <http://192.168.x.x> - Set Signal RSU shared Wi-Fi host IP\n' +
+          '  set ssid <wifi_name>      - Set Wi-Fi network SSID for ESP32 to join\n' +
+          '  set pass <wifi_password>  - Set Wi-Fi password for ESP32 to join\n' +
+          '  save                      - Save Wi-Fi & radio settings to ESP32 NVS Flash\n' +
+          '  wifi connect              - Connect ESP32 to configured Wi-Fi & print its IP\n' +
+          '  wifi status               - Show ESP32 Wi-Fi connection & local IP\n' +
+          '  esp <http://192.168.x.x>  - Set ESP32 local Wi-Fi IP for wireless control\n' +
+          '  backend <ws://100.x:11220>- Connect to Void Linux server over Tailscale\n' +
+          '  ping                      - Test RF link to Signal RSU\n' +
+          '  test all                  - Run full ESP32 OBU hardware diagnostics\n' +
+          '  status                    - Show current OBU ID, links, RF power & GPS\n' +
+          '  stuck <on|off>            - Trigger/clear Out-of-Coverage Backend Verification\n' +
+          '  logs                      - Fetch ESP32 hardware event logs',
+          'text-slate-300'
+        );
+        return;
+      }
+      if (cmd === 'theme') {
+        const chosen = (parts[1] || '').toLowerCase();
+        if (['charcoal', 'grey', 'gray', 'blue', 'emerald', 'green', 'crimson', 'red'].includes(chosen)) {
+          applyObuConsoleTheme(chosen);
+          appendObuTerm(`[THEME] Console theme switched to: ${currentObuTheme.toUpperCase()}`, 'text-emerald-400');
+        } else {
+          appendObuTerm('Usage: theme <charcoal | blue | emerald | crimson>', 'text-amber-300');
+        }
+        return;
+      }
+      if (rawCmd.toLowerCase() === 'mode server') {
+        setObuBrokerMode('SERVER', true);
+        appendObuTerm('[MODE] Switched to SERVER mode (Void Linux Tailscale primary).', 'text-emerald-300');
+        return;
+      }
+      if (rawCmd.toLowerCase() === 'mode host') {
+        setObuBrokerMode('HOST', true);
+        appendObuTerm('[MODE] Switched to HOST mode (Signal Unit shared Wi-Fi IP failover).', 'text-amber-300');
+        return;
+      }
+      if (cmd === 'rsu' && parts[1] === 'ip' && parts[2]) {
+        rsuSharedHostUrl = parts[2];
+        localStorage.setItem('gc_rsu_wifi_host', rsuSharedHostUrl);
+        updateObuBridgeStatusUi();
+        appendObuTerm(`[CFG] Signal RSU shared host IP set to ${rsuSharedHostUrl}`, 'text-emerald-400');
+        await sendToObuHardware(`set rsuip ${rsuSharedHostUrl}`);
+        return;
+      }
+      if (cmd === 'stuck') {
+        const state = (parts[1] || 'on').toLowerCase();
+        isOutOfCoverageStuck = (state === 'on' || state === '1' || state === 'true');
+        ambulanceEnteredTargetPerimeter = false;
+        updateDriverStuckButtonUi();
+        syncTelemetryUpstream(true);
+        return;
+      }
+      if (cmd === 'backend' && parts[1]) {
+        connectVoidLinuxBackend(parts[1]);
+        return;
+      }
+      if (cmd === 'esp' && parts[1]) {
+        espWifiHost = parts[1];
+        localStorage.setItem('gc_obu_esp_host', espWifiHost);
+        updateObuBridgeStatusUi();
+        appendObuTerm(`[CFG] ESP Wi-Fi URL set to ${espWifiHost}`, 'text-emerald-400');
+        return;
+      }
+      if (cmd === 'status') {
+        appendObuTerm(
+          `Ambulance ID : ${ambulanceUnitId}\n` +
+          `Theme        : ${currentObuTheme.toUpperCase()} | Broker Mode: ${obuBrokerMode}\n` +
+          `Primary USB  : ${obuUsbConnected ? 'CONNECTED (115200 baud)' : 'DISCONNECTED (Using Wi-Fi Fallback)'}\n` +
+          `ESP Wi-Fi URL: ${espWifiHost || 'NOT SET (run wifi connect or esp <url>)'}\n` +
+          `RSU Host URL : ${rsuSharedHostUrl || 'NOT SET (run rsu ip http://192.168.x.x)'}\n` +
+          `Void Backend : ${tailscaleWsUrl || 'NOT SET'} [${backendConnected ? 'CONNECTED' : 'OFFLINE'}]\n` +
+          `Light Mode   : ${lightMode}\n` +
+          `Stuck State  : ${isOutOfCoverageStuck ? 'ACTIVE (Awaiting/Verified)' : 'NORMAL TRANSIT'}`,
+          'text-sky-200'
+        );
+        if (obuUsbConnected || espWifiHost) {
+          await sendToObuHardware('status');
+        }
+        return;
+      }
+      if (cmd === 'set' && parts[1] === 'id' && parts[2]) {
+        ambulanceUnitId = parts[2].toUpperCase();
+        localStorage.setItem('gc_amb_id', ambulanceUnitId);
+        updateObuBridgeStatusUi();
+        appendObuTerm(`[CFG] Ambulance Unit ID set to ${ambulanceUnitId}`, 'text-emerald-400');
+      }
+      if (cmd === 'set' && parts[1] === 'backend' && parts[2]) {
+        connectVoidLinuxBackend(parts[2]);
+        return;
+      }
+      if (cmd === 'set' && parts[1] === 'esp' && parts[2]) {
+        espWifiHost = parts[2];
+        localStorage.setItem('gc_obu_esp_host', espWifiHost);
+        updateObuBridgeStatusUi();
+        appendObuTerm(`[CFG] ESP Wi-Fi URL set to ${espWifiHost}`, 'text-emerald-400');
+        return;
+      }
+
+      // Forward hardware commands directly to ESP32 OBU (USB Serial primary -> Wi-Fi HTTP fallback)
+      if (obuUsbConnected) {
+        await sendToObuHardware(rawCmd);
+      } else if (espWifiHost) {
+        try {
+          const res = await fetch(`${espWifiHost}/api/cmd?c=${encodeURIComponent(rawCmd)}`);
+          const txt = await res.text();
+          const ipMatch = txt.match(/\[WIFI-IP\]\s*(http:\/\/[0-9.]+)/i);
+          if (ipMatch) {
+            espWifiHost = ipMatch[1];
+            localStorage.setItem('gc_obu_esp_host', espWifiHost);
+            updateObuBridgeStatusUi();
+          }
+          appendObuTerm(txt, 'text-emerald-300');
+        } catch (err) {
+          appendObuTerm(`[ERR] ESP32 OBU unreachable via USB or Wi-Fi (${espWifiHost}). Click "USB Serial" or set ESP IP.`, 'text-rose-400');
+        }
+      } else {
+        appendObuTerm('[ERR] ESP32 OBU not connected. Click "USB Serial" first to configure Wi-Fi SSID/password.', 'text-rose-400');
+      }
+    }
+
+    // Apply saved console-only theme & broker mode on load
+    window.addEventListener('load', () => {
+      applyObuConsoleTheme(currentObuTheme);
+      setObuBrokerMode(obuBrokerMode, false);
+      updateDriverStuckButtonUi();
+      updateObuBridgeStatusUi();
+      if (tailscaleWsUrl) connectVoidLinuxBackend(tailscaleWsUrl);
+    });
+  </script>
+</body>
+
+</html>

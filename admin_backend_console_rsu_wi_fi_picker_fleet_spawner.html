@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Green Corridor — Admin Backend &amp; Signal RSU Console</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Mapbox GL JS & CSS -->
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css" rel="stylesheet" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Greyish-Black Charcoal Theme (Default) + Switchable Deep Blue Theme */
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 15% 20%, #181a1f 0%, #111317 50%, #0a0b0e 100%);
+      color: #f3f4f6;
+      user-select: none;
+      overflow: hidden;
+      transition: background 0.25s ease;
+    }
+
+    body.theme-blue {
+      background: radial-gradient(circle at 15% 20%, #0f172a 0%, #091326 48%, #040914 100%);
+      color: #f8fafc;
+    }
+
+    .liquid-glass {
+      background: linear-gradient(145deg, rgba(38, 42, 50, 0.56) 0%, rgba(20, 22, 27, 0.78) 100%);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      border: 1px solid rgba(156, 163, 175, 0.2);
+      box-shadow:
+        0 18px 40px -12px rgba(0, 0, 0, 0.82),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.12),
+        inset 0 0 20px rgba(255, 255, 255, 0.02);
+    }
+
+    body.theme-blue .liquid-glass {
+      background: linear-gradient(145deg, rgba(30, 58, 138, 0.22) 0%, rgba(15, 23, 42, 0.52) 100%);
+      border: 1px solid rgba(147, 197, 253, 0.22);
+      box-shadow:
+        0 18px 40px -12px rgba(2, 6, 23, 0.75),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+        inset 0 0 20px rgba(56, 189, 248, 0.04);
+    }
+
+    .liquid-glass-elevated {
+      background: linear-gradient(145deg, rgba(24, 27, 33, 0.94) 0%, rgba(15, 17, 21, 0.97) 100%);
+      backdrop-filter: blur(36px) saturate(180%);
+      -webkit-backdrop-filter: blur(36px) saturate(180%);
+      border: 1px solid rgba(156, 163, 175, 0.28);
+      box-shadow:
+        0 25px 50px -12px rgba(0, 0, 0, 0.9),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
+    }
+
+    body.theme-blue .liquid-glass-elevated {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.88) 0%, rgba(12, 22, 46, 0.94) 100%);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+    }
+
+    .liquid-pill {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .liquid-pill:active {
+      transform: scale(0.97);
+    }
+
+    .liquid-location-glass {
+      background: linear-gradient(135deg, rgba(24, 27, 33, 0.72) 0%, rgba(16, 18, 22, 0.82) 100%) !important;
+      backdrop-filter: blur(26px) saturate(180%) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
+      border: 1px solid rgba(156, 163, 175, 0.28) !important;
+      box-shadow:
+        0 14px 34px rgba(0, 0, 0, 0.65),
+        inset 0 1px 1px rgba(255, 255, 255, 0.22) !important;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.theme-blue .liquid-location-glass {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.56) 0%, rgba(12, 26, 56, 0.68) 100%) !important;
+      border: 1px solid rgba(147, 197, 253, 0.36) !important;
+    }
+
+    .liquid-pill-active {
+      background: linear-gradient(135deg, rgba(55, 65, 81, 0.85) 0%, rgba(31, 41, 55, 0.95) 100%);
+      border: 1px solid rgba(156, 163, 175, 0.45);
+      box-shadow:
+        0 0 18px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    body.theme-blue .liquid-pill-active {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.75) 0%, rgba(37, 99, 235, 0.85) 100%);
+      border: 1px solid rgba(125, 211, 252, 0.55);
+      box-shadow:
+        0 0 22px rgba(56, 189, 248, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    @keyframes strobeBlue {
+      0%, 100% {
+        box-shadow: 0 0 25px rgba(56, 189, 248, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        border-color: rgba(125, 211, 252, 0.9);
+      }
+      50% {
+        box-shadow: 0 0 8px rgba(56, 189, 248, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        border-color: rgba(56, 189, 248, 0.3);
+      }
+    }
+
+    .beacon-strobe-active {
+      animation: strobeBlue 0.9s infinite ease-in-out;
+    }
+
+    .siren-btn {
+      height: 36px;
+      overflow: hidden;
+      transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .siren-btn .siren-label {
+      display: none;
+    }
+  </style>
+</head>
+
+<body class="h-screen w-screen flex flex-col p-2.5 lg:p-3 gap-2.5 lg:gap-3 text-sm">
+
+  <!-- Ambient Background Orbs -->
+  <div id="ambientOrb1" class="fixed -top-32 -left-32 w-96 h-96 bg-zinc-500/10 rounded-full blur-3xl pointer-events-none"></div>
+  <div id="ambientOrb2" class="fixed -bottom-32 -right-32 w-[28rem] h-[28rem] bg-neutral-600/10 rounded-full blur-3xl pointer-events-none"></div>
+
+  <!-- Top Status Bar (Admin TMC & Signal RSU Telemetry Header) -->
+  <header class="liquid-glass rounded-2xl px-3.5 py-2 flex items-center justify-between shrink-0 z-20">
+    <!-- Left Admin Fleet & RSU Counter Badge -->
+    <div class="hidden sm:flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-amber-400" id="adminServerDot"></span>
+      <span class="text-[10px] font-mono uppercase tracking-wider text-sky-300 font-bold" id="adminFleetSummary">ADMIN TMC • 0 UNITS | 1 RSU</span>
+    </div>
+
+    <!-- Center Focused Unit Telemetry & Local Clock -->
+    <div class="flex items-center gap-5 mx-auto">
+      <div class="text-center">
+        <span class="text-[9px] font-mono uppercase tracking-widest text-slate-400 block">RSU Signal</span>
+        <span class="text-sm font-mono font-bold text-rose-400" id="headerSignalPhase">NORMAL_RED</span>
+      </div>
+      <div class="h-6 w-px bg-slate-700/60"></div>
+      <div class="text-center">
+        <span class="text-[9px] font-mono uppercase tracking-widest text-slate-400 block">RF Gate</span>
+        <span class="text-sm font-mono font-bold text-sky-300" id="headerRpdState">OUTSIDE</span>
+      </div>
+      <div class="h-6 w-px bg-slate-700/60"></div>
+      <div class="text-center">
+        <span class="text-[9px] font-mono uppercase tracking-widest text-slate-400 block">Local Time</span>
+        <span class="text-base font-mono font-bold text-white" id="liveClockReadout">10:15</span>
+      </div>
+    </div>
+
+    <!-- Right Mode Toggle, Theme Switch, RSU USB Bridge & Admin Terminal Controls -->
+    <div class="flex items-center gap-1.5">
+      <button type="button" onclick="toggleBrokerMode()" id="btnBrokerModeToggle"
+        class="liquid-pill hover:bg-white/15 px-2.5 py-1 rounded-xl text-[10px] font-mono font-bold text-emerald-300 flex items-center gap-1"
+        title="Switch between Void Linux SERVER mode and Signal Unit HOST failover mode">
+        <i class="fa-solid fa-server text-[9px]"></i>
+        <span id="brokerModeLabel">MODE: SERVER</span>
+      </button>
+      <button type="button" onclick="toggleConsoleTheme()" id="btnThemeSwitch"
+        class="liquid-pill hover:bg-white/15 w-7 h-7 rounded-xl flex items-center justify-center text-slate-200 hover:text-white"
+        title="Switch Theme (Greyish-Black / Deep Blue)">
+        <i class="fa-solid fa-palette text-xs"></i>
+      </button>
+      <button type="button" onclick="connectRsuUsbBridge()" id="btnRsuUsbBridge"
+        class="liquid-pill hover:bg-sky-500/25 px-2.5 py-1 rounded-xl text-[10px] font-mono font-bold text-sky-200 flex items-center gap-1.5"
+        title="Link Signal RSU ESP32 #2 via USB">
+        <i class="fa-solid fa-traffic-light text-sky-400 text-[10px]"></i>
+        <span id="rsuUsbLabel">RSU USB</span>
+      </button>
+      <button type="button" onclick="openAdminTerminalModal()"
+        class="liquid-pill hover:bg-sky-500/25 w-7 h-7 rounded-xl flex items-center justify-center text-sky-300 hover:text-white"
+        title="Open Admin Backend Terminal">
+        <i class="fa-solid fa-terminal text-xs"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Grid (Left: Multi-Ambulance + RSU Map & Live Signal Telemetry | Right: Fleet & RSU Nodes + Verification & Overrides) -->
+  <main id="mainWorkspaceGrid" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:gap-3 min-h-0 z-10">
+
+    <!-- LEFT COLUMN (7 cols): Live Corridor Map + Live Signal RSU Telemetry Cards -->
+    <div id="leftWorkspaceCol" class="lg:col-span-7 flex flex-col gap-2.5 lg:gap-3 min-h-0">
+
+      <!-- Map Container with Floating Focused Unit & RSU Status Overlays -->
+      <section id="mapSection" class="liquid-glass rounded-2xl relative flex-1 min-h-[210px] overflow-hidden flex flex-col">
+
+        <!-- Mapbox GL Canvas Mount -->
+        <div id="mapboxContainer" class="absolute inset-0 w-full h-full z-0"></div>
+
+        <!-- Top Corridor & Focused Ambulance Telemetry Pill -->
+        <div id="tbtTopOverlay" class="absolute top-3 left-3 right-3 z-20 pointer-events-none flex items-start justify-between gap-2.5 transition-opacity duration-200">
+          <div class="liquid-location-glass rounded-2xl p-2.5 flex items-center gap-3 pointer-events-auto max-w-md">
+            <div class="w-10 h-10 rounded-xl bg-sky-500/25 border border-sky-400/40 flex items-center justify-center text-sky-300 shrink-0">
+              <i id="tbtTurnIcon" class="fa-solid fa-truck-medical text-lg"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-baseline gap-2">
+                <span id="activeFleetFocusLabel" class="text-sm font-mono font-extrabold text-white tracking-tight">Awaiting Fleet...</span>
+                <span class="text-[10px] font-semibold text-sky-300 uppercase tracking-wider" id="focusSeverityBadge">STANDBY</span>
+              </div>
+              <p id="tbtInstruction" class="text-xs font-semibold text-slate-100 truncate mt-0.5">
+                Connect Void Linux Backend or RSU USB to view live trajectories
+              </p>
+            </div>
+          </div>
+
+          <!-- Active RSU Nonce & Packet Counter Pill -->
+          <div class="hidden sm:flex flex-col items-end gap-2 pointer-events-auto">
+            <div class="liquid-location-glass rounded-2xl px-3.5 py-2 flex flex-col items-end">
+              <span class="text-[9px] font-mono uppercase tracking-wider text-slate-300">RSU AES Nonce</span>
+              <span id="rsuTopNonceReadout" class="text-sm font-mono font-bold text-white">#0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Focused Ambulance Location & Destination Overlay -->
+        <div id="bottomLocationOverlay"
+          class="absolute bottom-3 left-3 right-3 z-20 liquid-location-glass rounded-2xl px-3.5 py-2 flex items-center justify-between gap-3 transition-opacity duration-200">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-400/35 flex items-center justify-center text-sky-300 shrink-0">
+              <i class="fa-solid fa-location-crosshairs text-xs"></i>
+            </div>
+            <div class="min-w-0">
+              <span class="text-[9px] font-mono uppercase tracking-widest text-sky-300/90 block">Focused Unit Vector</span>
+              <p id="currentStreetName" class="text-xs font-bold text-white truncate">
+                Awaiting live telemetry from OBU / Signal RSU...
+              </p>
+            </div>
+          </div>
+
+          <button type="button" onclick="fitAllFleetBounds()"
+            class="liquid-pill hover:bg-sky-500/25 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-sky-200 hover:text-white flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-expand text-sky-400 text-[10px]"></i>
+            <span>Fit All</span>
+          </button>
+        </div>
+
+      </section>
+
+      <!-- Live Signal Unit (RSU) Telemetry & Received Packet Readout (Replaces static OBU triage inputs) -->
+      <section id="vitalsSection" class="panel-card liquid-glass rounded-2xl p-3.5 shrink-0 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-tower-broadcast text-sky-400 text-xs"></i>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Received Signal Unit (RSU) &amp; RF Telemetry</h2>
+          </div>
+          <div class="flex items-center gap-2.5 font-mono text-[11px]">
+            <span class="text-slate-300">RPD <strong id="rsuRpdVal" class="text-white">0 (OUT)</strong></span>
+            <span class="text-slate-600">|</span>
+            <span class="text-slate-300">AES-128 <strong id="rsuAesVal" class="text-emerald-400">VERIFIED</strong></span>
+            <span class="text-slate-600">|</span>
+            <span class="text-slate-300">PKTS <strong id="rsuPktVal" class="text-sky-300">0</strong></span>
+          </div>
+        </div>
+
+        <!-- 4 Live RSU & Focused Unit Status Readout Boxes -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <div class="liquid-pill rounded-xl p-2">
+            <span class="text-[9px] font-mono uppercase text-slate-400 block">Signal RSU Phase</span>
+            <span id="rsuCardPhase" class="text-xs font-mono font-extrabold text-rose-400 block mt-0.5 truncate">NORMAL_RED</span>
+          </div>
+          <div class="liquid-pill rounded-xl p-2">
+            <span class="text-[9px] font-mono uppercase text-slate-400 block">Perimeter (-64 dBm)</span>
+            <span id="rsuCardPerimeter" class="text-xs font-mono font-extrabold text-slate-200 block mt-0.5 truncate">OUTSIDE RANGE</span>
+          </div>
+          <div class="liquid-pill rounded-xl p-2">
+            <span class="text-[9px] font-mono uppercase text-slate-400 block">RSU Decoded Loc</span>
+            <span id="rsuCardLoc" class="text-xs font-bold text-white block mt-0.5 truncate">HAL Old Airport Rd</span>
+          </div>
+          <div class="liquid-pill rounded-xl p-2">
+            <span class="text-[9px] font-mono uppercase text-slate-400 block">RSU Decoded Dest</span>
+            <span id="rsuCardDest" class="text-xs font-bold text-sky-300 block mt-0.5 truncate">Manipal Hospital</span>
+          </div>
+        </div>
+
+        <!-- Live Clinical / Triage Payload Received from Focused Ambulance -->
+        <div class="bg-slate-950/60 border border-sky-400/25 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[9px] font-mono uppercase text-sky-300 block">Inbound Clinical &amp; Triage Payload</span>
+            <p id="focusedVitalsSummary" class="text-xs font-semibold text-slate-100 truncate mt-0.5">
+              Awaiting inbound ambulance clinical telemetry...
+            </p>
+          </div>
+          <span id="focusedSosBadge" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-mono font-bold text-slate-300 shrink-0">
+            STANDBY
+          </span>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- RIGHT COLUMN (5 cols): Multi-Ambulance Fleet + Connected Signal RSUs + Auto-Verification & Overrides -->
+    <div id="rightWorkspaceCol" class="lg:col-span-5 flex flex-col gap-2.5 lg:gap-3 min-h-0">
+
+      <!-- ACTIVE AMBULANCE FLEET & CONNECTED SIGNAL UNITS WINDOW -->
+      <section id="destinationSection" class="panel-card liquid-glass rounded-2xl p-3.5 flex-1 flex flex-col min-h-0 gap-2.5">
+        <div class="flex items-center justify-between shrink-0 gap-1.5">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-white">Live Fleet &amp; Signal Nodes</h2>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="toggleMapSpawnMode()" id="btnMapSpawnMode"
+              class="liquid-pill hover:bg-sky-500/25 px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold text-sky-200 flex items-center gap-1"
+              title="Click Source then Destination on map to spawn a custom ambulance">
+              <i class="fa-solid fa-location-dot text-[9px]"></i>
+              <span id="mapSpawnModeLabel">Pin Route</span>
+            </button>
+            <button type="button" onclick="spawnDemoFleetAmbulance()"
+              class="liquid-pill hover:bg-emerald-500/25 border-emerald-400/30 px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold text-emerald-300 flex items-center gap-1"
+              title="Spawn an additional simulated ambulance on a distinct route">
+              <i class="fa-solid fa-plus text-[9px]"></i>
+              <span>Spawn Fleet</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Multi-Ambulance Fleet List (Each ambulance has its own distinct route color) -->
+        <div class="flex-1 flex flex-col min-h-0 gap-1.5">
+          <div class="flex items-center justify-between shrink-0">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Active Ambulances (Click to Focus)</span>
+            <span class="text-[10px] font-mono text-sky-300" id="activeAmbCountBadge">0 Online</span>
+          </div>
+          <div id="activeFleetList" class="flex-1 flex flex-col gap-1.5 overflow-y-auto pr-1 min-h-0">
+            <div class="liquid-pill p-3 rounded-xl text-xs text-slate-400 text-center font-mono">
+              No ambulances streaming yet. Connect OBU to Void Linux WS (ws://100.76.116.73:11220).
+            </div>
+          </div>
+        </div>
+
+        <!-- Connected Intersection Signal Units (RSUs) List -->
+        <div class="flex flex-col gap-1.5 shrink-0 max-h-40">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Intersection Signal Units (RSU)</span>
+            <span class="text-[10px] font-mono text-emerald-300" id="activeRsuCountBadge">1 Registered</span>
+          </div>
+          <div id="signalNodesList" class="flex flex-col gap-1.5 overflow-y-auto pr-1">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- OUT-OF-COVERAGE AUTO-VERIFICATION & SHRUNK LIGHT CONTROLS -->
+      <section id="lightControlsSection" class="panel-card liquid-glass rounded-2xl p-3 shrink-0 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-shield-halved text-sky-400 text-xs"></i>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Signal Verification &amp; Overrides</h2>
+          </div>
+          <!-- Shrunk Light Controls kept intact -->
+          <div class="flex items-center gap-1">
+            <button id="btnLightOff" onclick="setLightMode('OFF')"
+              class="siren-btn liquid-pill px-2.5 rounded-lg flex items-center justify-center text-slate-300"
+              title="Signal Normal Auto">
+              <i class="fa-solid fa-power-off text-xs"></i>
+              <span class="siren-label">Off</span>
+            </button>
+            <button id="btnLightStrobe" onclick="setLightMode('STROBE')"
+              class="siren-btn liquid-pill-active beacon-strobe-active px-2.5 rounded-lg flex items-center justify-center text-white"
+              title="Auto-Verify Active">
+              <i class="fa-solid fa-burst text-xs"></i>
+              <span class="siren-label">Strobe</span>
+            </button>
+            <button id="btnLightFlood" onclick="setLightMode('FLOOD')"
+              class="siren-btn liquid-pill px-2.5 rounded-lg flex items-center justify-center text-slate-300"
+              title="Force Corridor Green">
+              <i class="fa-solid fa-sun text-xs"></i>
+              <span class="siren-label">Flood</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Out-of-Coverage Auto-Verify Status & Manual Fallback Queue -->
+        <div id="verificationQueueBox" class="bg-slate-950/60 border border-sky-400/25 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="verifyStatusBadge" class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-[9px] font-mono font-bold text-emerald-300">AUTO-VERIFY READY</span>
+              <span class="text-[10px] font-mono text-slate-400 truncate" id="verifyTargetUnit">No pending stuck flags</span>
+            </div>
+            <p class="text-[11px] text-slate-300 truncate mt-0.5" id="verifyReasonText">
+              Auto-approves valid AES-128 units stuck outside RF range; flags anomalies for Admin review.
+            </p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btnAdminForceGreen" onclick="adminManualForceSignalGreen()"
+              class="liquid-pill hover:bg-emerald-500/30 border-emerald-400/40 px-2.5 py-1.5 rounded-lg text-[10px] font-mono font-bold text-emerald-300"
+              title="Manual Admin Override: Force Signal RSU Green">
+              Force Green
+            </button>
+            <button type="button" id="btnAdminRestoreSignal" onclick="adminManualRestoreSignal()"
+              class="liquid-pill hover:bg-rose-500/25 border-rose-400/30 px-2.5 py-1.5 rounded-lg text-[10px] font-mono font-bold text-rose-300"
+              title="Restore Signal RSU to Normal">
+              Reset
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- ADMIN TERMINAL POPUP MODAL (Password: 'welcome') -->
+  <div id="adminTerminalModal" class="hidden fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="liquid-glass-elevated rounded-2xl w-full max-w-3xl overflow-hidden flex flex-col shadow-2xl border border-sky-400/35">
+      <div class="px-4 py-3 border-b border-sky-400/20 flex items-center justify-between bg-slate-950/50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300">
+            <i class="fa-solid fa-terminal text-xs"></i>
+          </div>
+          <div>
+            <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-white">Void Linux Admin &amp; Signal RSU Shell</h3>
+            <p class="text-[10px] font-mono text-sky-300/80" id="adminTermStatusLine">VOID-WS: CONNECTING | RSU-USB: OFFLINE</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAdminTerminalModal()" class="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Password Gate -->
+      <div id="adminAuthGate" class="p-6 flex flex-col items-center justify-center gap-3 text-center">
+        <div class="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300">
+          <i class="fa-solid fa-lock text-base"></i>
+        </div>
+        <div>
+          <h4 class="text-sm font-bold text-white">Admin Console Authentication</h4>
+          <p class="text-xs text-slate-400 mt-0.5">Enter password to access Void Linux fleet logs &amp; RSU signal overrides</p>
+        </div>
+        <div class="flex items-center gap-2 w-full max-w-xs mt-1">
+          <input id="adminPasswordInput" type="password" placeholder="Password..."
+            class="flex-1 bg-slate-950/80 border border-sky-400/35 focus:border-sky-400 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none select-text" />
+          <button type="button" onclick="unlockAdminTerminal()" class="liquid-pill-active px-4 py-2 rounded-xl text-xs font-bold text-white">
+            Unlock
+          </button>
+        </div>
+        <p id="adminAuthError" class="text-[11px] font-mono text-rose-400 hidden">Invalid password.</p>
+      </div>
+
+      <!-- Unlocked Admin Shell -->
+      <div id="adminUnlockedShell" class="hidden flex-col">
+        <div class="px-3.5 py-2 bg-slate-950/40 border-b border-white/10 flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+          <button type="button" onclick="connectRsuUsbBridge()" class="liquid-pill hover:bg-sky-500/25 px-2.5 py-1 rounded-lg text-sky-200 font-semibold">
+            <i class="fa-brands fa-usb mr-1"></i>Link RSU USB
+          </button>
+          <button type="button" onclick="openRsuWifiPicker()" class="liquid-pill hover:bg-sky-500/25 px-2.5 py-1 rounded-lg text-sky-200 font-semibold">
+            <i class="fa-solid fa-wifi mr-1"></i>RSU Wi-Fi
+          </button>
+          <button type="button" onclick="runAdminTermCmd('mode server')" class="liquid-pill hover:bg-sky-500/25 px-2.5 py-1 rounded-lg text-sky-200">mode server</button>
+          <button type="button" onclick="runAdminTermCmd('mode host')" class="liquid-pill hover:bg-amber-500/25 px-2.5 py-1 rounded-lg text-amber-300">mode host</button>
+          <button type="button" onclick="runAdminTermCmd('fleet')" class="liquid-pill hover:bg-sky-500/25 px-2.5 py-1 rounded-lg text-sky-200">fleet</button>
+          <button type="button" onclick="runAdminTermCmd('signals')" class="liquid-pill hover:bg-sky-500/25 px-2.5 py-1 rounded-lg text-sky-200">signals</button>
+          <button type="button" onclick="runAdminTermCmd('rsu ping')" class="liquid-pill hover:bg-sky-500/25 px-2.5 py-1 rounded-lg text-sky-200">rsu ping</button>
+          <button type="button" onclick="runAdminTermCmd('force green')" class="liquid-pill hover:bg-emerald-500/25 px-2.5 py-1 rounded-lg text-emerald-300">force green</button>
+          <button type="button" onclick="runAdminTermCmd('clear')" class="liquid-pill hover:bg-white/15 px-2.5 py-1 rounded-lg text-slate-300">clear</button>
+        </div>
+
+        <!-- iOS / Android Style Wi-Fi Network Picker Drawer for Signal RSU -->
+        <div id="rsuWifiPickerBox" class="hidden px-3.5 py-2.5 bg-slate-900/90 border-b border-sky-400/25 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-white flex items-center gap-1.5">
+              <i class="fa-solid fa-wifi text-sky-400 text-xs"></i> Available Wi-Fi Networks (Signal RSU ESP32)
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="scanRsuWifiNetworks()" class="liquid-pill px-2 py-0.5 rounded text-[10px] font-mono text-sky-300 hover:text-white">Scan</button>
+              <button type="button" onclick="closeRsuWifiPicker()" class="text-slate-400 hover:text-white px-1"><i class="fa-solid fa-xmark text-xs"></i></button>
+            </div>
+          </div>
+          <div id="rsuWifiListContainer" class="max-h-32 overflow-y-auto flex flex-col gap-1"></div>
+          <div id="rsuWifiPassPrompt" class="hidden flex items-center gap-2 pt-1 border-t border-white/10">
+            <span id="rsuSelectedSsidLabel" class="text-[11px] font-mono font-bold text-sky-300 truncate max-w-[130px]">SSID</span>
+            <input id="rsuWifiPassInput" type="password" placeholder="Enter Wi-Fi password..."
+              class="flex-1 bg-slate-950/85 border border-sky-400/35 rounded-lg px-2.5 py-1 text-xs font-mono text-white outline-none select-text" />
+            <button type="button" onclick="submitRsuWifiConnect()" class="liquid-pill-active px-3 py-1 rounded-lg text-[11px] font-bold text-white">Join</button>
+          </div>
+        </div>
+
+        <div id="adminTermOutput" class="h-64 overflow-y-auto p-3.5 font-mono text-xs leading-relaxed text-slate-200 bg-slate-950/75 select-text whitespace-pre-wrap"></div>
+
+        <div class="px-3.5 py-2.5 bg-slate-950/90 border-t border-sky-400/20 flex items-center gap-2 font-mono text-xs">
+          <span class="text-sky-400 font-bold">admin@void-tmc:~#</span>
+          <input id="adminTermCmdInput" type="text" placeholder="Type mode host, mode server, rsu ip http://192.168.x.x, backend ws://100.76.116.73:11220..."
+            autocomplete="off" class="flex-1 bg-transparent text-white outline-none select-text" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // RUNTIME MAPBOX CONFIGURATION & THEME / BROKER MODE STATE
+    // =========================================================================
+    window.APP_CONFIG = {
+      VITE_MAPBOX_ACCESS_TOKEN: 'pk.eyJ1IjoicHJhc2gtMDIwNCIsImEiOiJjbXg3NDBwMmMwNWpyMnlwcnRwODRodnBkIn0.bfqZoSY4rcidRYhA3ohLFg',
+      MAPBOX_STYLE_URL: 'mapbox://styles/prash-0204/cmx780kp900ex01qq2gis3hhj'
+    };
+
+    let currentConsoleTheme = localStorage.getItem('gc_admin_theme') || 'charcoal';
+    let currentBrokerMode = localStorage.getItem('gc_broker_mode') || 'SERVER'; // 'SERVER' or 'HOST'
+    let rsuWifiHostUrl = localStorage.getItem('gc_rsu_wifi_host') || 'http://gcor-rsu.local';
+
+    function applyConsoleTheme(themeName) {
+      currentConsoleTheme = themeName;
+      localStorage.setItem('gc_admin_theme', themeName);
+      const orb1 = document.getElementById('ambientOrb1');
+      const orb2 = document.getElementById('ambientOrb2');
+      if (themeName === 'blue') {
+        document.body.classList.add('theme-blue');
+        if (orb1) orb1.className = 'fixed -top-32 -left-32 w-96 h-96 bg-sky-500/15 rounded-full blur-3xl pointer-events-none';
+        if (orb2) orb2.className = 'fixed -bottom-32 -right-32 w-[28rem] h-[28rem] bg-blue-600/15 rounded-full blur-3xl pointer-events-none';
+      } else {
+        document.body.classList.remove('theme-blue');
+        if (orb1) orb1.className = 'fixed -top-32 -left-32 w-96 h-96 bg-zinc-500/10 rounded-full blur-3xl pointer-events-none';
+        if (orb2) orb2.className = 'fixed -bottom-32 -right-32 w-[28rem] h-[28rem] bg-neutral-600/10 rounded-full blur-3xl pointer-events-none';
+      }
+    }
+
+    function toggleConsoleTheme() {
+      applyConsoleTheme(currentConsoleTheme === 'charcoal' ? 'blue' : 'charcoal');
+    }
+
+    function setBrokerMode(modeStr, syncHardware = true) {
+      currentBrokerMode = (modeStr || 'SERVER').toUpperCase();
+      localStorage.setItem('gc_broker_mode', currentBrokerMode);
+      const lbl = document.getElementById('brokerModeLabel');
+      if (lbl) {
+        lbl.textContent = `MODE: ${currentBrokerMode}`;
+        lbl.className = currentBrokerMode === 'HOST' ? 'text-amber-300' : 'text-emerald-300';
+      }
+      updateAdminLinkStatus();
+      if (syncHardware) {
+        sendToRsuHardware(currentBrokerMode === 'HOST' ? 'mode host' : 'mode server');
+      }
+    }
+
+    function toggleBrokerMode() {
+      setBrokerMode(currentBrokerMode === 'SERVER' ? 'HOST' : 'SERVER', true);
+    }
+
+    // Distinct Route Color Palette for Multi-Ambulance Tracking
+    const FLEET_ROUTE_COLORS = [
+      { line: '#38bdf8', casing: '#0369a1', label: 'Sky Cyan' },
+      { line: '#34d399', casing: '#065f46', label: 'Emerald' },
+      { line: '#f59e0b', casing: '#92400e', label: 'Amber' },
+      { line: '#c084fc', casing: '#581c87', label: 'Violet' },
+      { line: '#fb7185', casing: '#881337', label: 'Coral Rose' },
+      { line: '#2dd4bf', casing: '#115e59', label: 'Teal' }
+    ];
+
+    let mapboxMap = null;
+    let lightMode = 'STROBE';
+
+    // Live Multi-Ambulance & Multi-Signal Registries
+    let fleetRegistry = new Map();
+    let signalRegistry = new Map();
+    let focusedAmbulanceId = null;
+    let fleetMarkers = new Map();
+    let fleetDestMarkers = new Map();
+    let signalMarkers = new Map();
+    let pendingManualReviewUnit = null;
+    let selectedRsuWifiSsid = '';
+    let mapSpawnStep = 0; // 0 = off, 1 = pick source, 2 = pick destination
+    let pendingSpawnSource = null;
+    let pendingSpawnSourceMarker = null;
+    let demoFleetCounter = 2;
+
+    const DEMO_FLEET_PRESETS = [
+      { loc: 'Indiranagar 100ft Rd', dest: 'Manipal Hospital, Old Airport Rd', orig: '12.9784, 77.6408', dst: '12.9582, 77.6485', sev: 5, vit: 'HR 132 | SpO2 88% | Polytrauma' },
+      { loc: 'Bellandur Outer Ring Rd', dest: 'Sakra World Hospital Trauma Center', orig: '12.9260, 77.6762', dst: '12.9272, 77.6835', sev: 4, vit: 'HR 118 | SpO2 92% | Cardiac STEMI' },
+      { loc: 'Whitefield Main Rd, ITPL', dest: 'Manipal Hospital Whitefield', orig: '12.9850, 77.7360', dst: '12.9555, 77.7289', sev: 3, vit: 'HR 104 | SpO2 95% | Neuro Stroke Alert' },
+      { loc: 'Domlur Flyover Junction', dest: 'HAL Hospital Emergency Wing', orig: '12.9609, 77.6387', dst: '12.9628, 77.6685', sev: 4, vit: 'HR 121 | SpO2 91% | High-Flow O2' }
+    ];
+
+    function spawnDemoFleetAmbulance() {
+      const preset = DEMO_FLEET_PRESETS[(demoFleetCounter - 2) % DEMO_FLEET_PRESETS.length];
+      const ambId = `KA-01-ALS-0${demoFleetCounter++}`;
+      upsertFleetAmbulance({
+        ambulance_id: ambId,
+        location: preset.loc,
+        destination: preset.dest,
+        origin_coords: preset.orig,
+        dest_coords: preset.dst,
+        severity: preset.sev,
+        vitals: preset.vit,
+        sos: 'EMERGENCY SOS ACTIVE',
+        is_stuck: false
+      });
+      focusOnAmbulance(ambId);
+    }
+
+    function toggleMapSpawnMode() {
+      const btn = document.getElementById('btnMapSpawnMode');
+      const lbl = document.getElementById('mapSpawnModeLabel');
+      if (mapSpawnStep === 0) {
+        mapSpawnStep = 1;
+        pendingSpawnSource = null;
+        if (lbl) lbl.textContent = 'Click Source...';
+        if (btn) btn.className = 'liquid-pill-active px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold text-white flex items-center gap-1';
+        if (mapboxMap) mapboxMap.getCanvas().style.cursor = 'crosshair';
+      } else {
+        resetMapSpawnMode();
+      }
+    }
+
+    function resetMapSpawnMode() {
+      mapSpawnStep = 0;
+      pendingSpawnSource = null;
+      if (pendingSpawnSourceMarker) {
+        pendingSpawnSourceMarker.remove();
+        pendingSpawnSourceMarker = null;
+      }
+      const btn = document.getElementById('btnMapSpawnMode');
+      const lbl = document.getElementById('mapSpawnModeLabel');
+      if (lbl) lbl.textContent = 'Pin Route';
+      if (btn) btn.className = 'liquid-pill hover:bg-sky-500/25 px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold text-sky-200 flex items-center gap-1';
+      if (mapboxMap) mapboxMap.getCanvas().style.cursor = '';
+    }
+
+    function openRsuWifiPicker() {
+      document.getElementById('rsuWifiPickerBox').classList.remove('hidden');
+      scanRsuWifiNetworks();
+    }
+
+    function closeRsuWifiPicker() {
+      document.getElementById('rsuWifiPickerBox').classList.add('hidden');
+      document.getElementById('rsuWifiPassPrompt').classList.add('hidden');
+    }
+
+    async function scanRsuWifiNetworks() {
+      const list = document.getElementById('rsuWifiListContainer');
+      list.innerHTML = '<div class="text-[11px] font-mono text-sky-300 py-1.5 text-center">Scanning nearby 2.4GHz Wi-Fi networks...</div>';
+      if (rsuWifiHostUrl) {
+        try {
+          const res = await fetch(`${rsuWifiHostUrl}/api/wifi/scan`);
+          const data = await res.json();
+          renderRsuWifiList(data.networks || []);
+          return;
+        } catch (e) {}
+      }
+      if (rsuUsbConnected) {
+        await sendToRsuHardware('wifi scan');
+        return;
+      }
+      renderRsuWifiList([
+        { ssid: 'Excitel_SIVAJAY_2.4Ghz', rssi: -52, secure: true },
+        { ssid: "Prasanth's Pixel", rssi: -60, secure: true }
+      ]);
+    }
+
+    function renderRsuWifiList(networks) {
+      const list = document.getElementById('rsuWifiListContainer');
+      list.innerHTML = '';
+      if (!networks.length) {
+        list.innerHTML = '<div class="text-[11px] font-mono text-slate-400 py-1.5 text-center">No networks found. Click Scan again.</div>';
+        return;
+      }
+      networks.forEach(net => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-950/70 hover:bg-sky-500/20 border border-white/10 flex items-center justify-between text-xs';
+        row.onclick = () => {
+          selectedRsuWifiSsid = net.ssid;
+          document.getElementById('rsuSelectedSsidLabel').textContent = net.ssid;
+          document.getElementById('rsuWifiPassPrompt').classList.remove('hidden');
+          document.getElementById('rsuWifiPassInput').value = '';
+          document.getElementById('rsuWifiPassInput').focus();
+        };
+        const bars = net.rssi > -60 ? '▂▄▆█' : (net.rssi > -72 ? '▂▄▆' : '▂▄');
+        row.innerHTML = `<span class="font-semibold text-white truncate">${net.ssid}</span><span class="text-[10px] font-mono text-sky-300 shrink-0">${bars} ${net.secure ? '🔒' : ''}</span>`;
+        list.appendChild(row);
+      });
+    }
+
+    async function submitRsuWifiConnect() {
+      const ssid = selectedRsuWifiSsid;
+      const pass = document.getElementById('rsuWifiPassInput').value;
+      if (!ssid) return;
+      appendAdminTerm(`[RSU-WIFI] Connecting Signal RSU ESP32 to "${ssid}"...`, 'text-sky-300');
+      closeRsuWifiPicker();
+      if (rsuWifiHostUrl) {
+        try {
+          const res = await fetch(`${rsuWifiHostUrl}/api/wifi/connect?ssid=${encodeURIComponent(ssid)}&pass=${encodeURIComponent(pass)}`);
+          const d = await res.json();
+          if (d.ip) {
+            rsuWifiHostUrl = 'http://' + d.ip;
+            localStorage.setItem('gc_rsu_wifi_host', rsuWifiHostUrl);
+            updateAdminLinkStatus();
+          }
+          appendAdminTerm(`[RSU-WIFI] ${d.message || 'Connected'}`, d.connected ? 'text-emerald-400 font-bold' : 'text-amber-300');
+          return;
+        } catch (e) {}
+      }
+      await sendToRsuHardware(`set ssid ${ssid}`);
+      await sendToRsuHardware(`set pass ${pass}`);
+      await sendToRsuHardware('save');
+      await sendToRsuHardware('wifi connect');
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', function () {
+      applyConsoleTheme(currentConsoleTheme);
+      setBrokerMode(currentBrokerMode, false);
+      initMapboxMap();
+      updateClock();
+      setInterval(updateClock, 1000);
+      setInterval(pollHostModeFallback, 1800);
+
+      // Register default Intersection Signal RSU node on map
+      upsertSignalNode('RSU-HAL-01', {
+        location: 'HAL Old Airport Rd / Marathahalli',
+        phase: 'NORMAL_RED',
+        rpd_high: false,
+        inside_perimeter: false,
+        nonce: 0,
+        seq: 0,
+        coord: [12.9562, 77.7011]
+      });
+    });
+
+    // =========================================================================
+    // LIVE SIGNAL RSU TELEMETRY & MAP BEACONS
+    // =========================================================================
+    function upsertSignalNode(rsuId, raw) {
+      const id = rsuId || 'RSU-HAL-01';
+      const existing = signalRegistry.get(id) || {
+        id: id,
+        name: 'HAL Old Airport Rd Junction',
+        coord: [12.9562, 77.7011],
+        phase: 'NORMAL_RED',
+        rpd_high: false,
+        inside_perimeter: false,
+        nonce: 0,
+        seq: 0,
+        location: 'HAL Old Airport Rd',
+        destination: 'Manipal Hospital',
+        updatedAt: Date.now()
+      };
+
+      if (raw.phase) existing.phase = raw.phase;
+      if (raw.rpd_high !== undefined) existing.rpd_high = Boolean(raw.rpd_high);
+      if (raw.inside_perimeter !== undefined) existing.inside_perimeter = Boolean(raw.inside_perimeter);
+      if (raw.nonce !== undefined) existing.nonce = raw.nonce;
+      if (raw.seq !== undefined) existing.seq = raw.seq;
+      if (raw.location) existing.location = raw.location;
+      if (raw.destination) existing.destination = raw.destination;
+      if (raw.coord) existing.coord = raw.coord;
+      if (raw.rsu_ip && raw.rsu_ip !== '0.0.0.0') {
+        rsuWifiHostUrl = 'http://' + raw.rsu_ip;
+        localStorage.setItem('gc_rsu_wifi_host', rsuWifiHostUrl);
+      }
+      existing.updatedAt = Date.now();
+
+      signalRegistry.set(id, existing);
+      renderSignalNodesList();
+      updateRsuTelemetryCards(existing);
+      updateSignalMarkerOnMap(existing);
+      updateTopSummaryBadge();
+
+      // Mirror RF-decoded OBU vector onto fleet map if no WebSocket OBU packet is overriding it
+      if (raw.origin_coords && raw.dest_coords) {
+        const rfAmbId = raw.ambulance_id || 'KA-01-ALS-01';
+        const existingAmb = fleetRegistry.get(rfAmbId);
+        if (!existingAmb || (Date.now() - existingAmb.lastSeen > 3500)) {
+          upsertFleetAmbulance({
+            ambulance_id: rfAmbId,
+            location: raw.location || existing.location,
+            destination: raw.destination || existing.destination,
+            origin_coords: raw.origin_coords,
+            dest_coords: raw.dest_coords,
+            severity: 4,
+            vitals: raw.criticality || 'RF Telemetry Link',
+            sos: raw.sos || 'STANDBY',
+            is_stuck: Boolean(raw.is_stuck)
+          });
+        }
+      }
+    }
+
+    // =========================================================================
+    // MULTI-AMBULANCE FLEET TRACKING & DISTINCT ROUTE COLORS (LIVE MAP UPDATE FIX)
+    // =========================================================================
+    function upsertFleetAmbulance(pkt) {
+      const id = pkt.ambulance_id || 'AMB-UNKNOWN';
+      const newOrigin = (pkt.origin_coords || '12.9562, 77.7011').trim();
+      const newDest = (pkt.dest_coords || '12.9582, 77.6485').trim();
+      let existing = fleetRegistry.get(id);
+
+      if (!existing) {
+        const colorObj = FLEET_ROUTE_COLORS[fleetRegistry.size % FLEET_ROUTE_COLORS.length];
+        existing = {
+          id: id,
+          color: colorObj,
+          location: pkt.location || 'En Route',
+          destination: pkt.destination || 'Manipal Hospital',
+          origin_coords: newOrigin,
+          dest_coords: newDest,
+          severity: pkt.severity || 4,
+          vitals: pkt.vitals || 'Telemetry Active',
+          sos: pkt.sos || 'STANDBY',
+          is_stuck: Boolean(pkt.is_stuck),
+          route_geometry: Array.isArray(pkt.route_geometry) ? pkt.route_geometry : [],
+          lastPlottedKey: '',
+          lastSeen: Date.now()
+        };
+        fleetRegistry.set(id, existing);
+        if (!focusedAmbulanceId) focusedAmbulanceId = id;
+      } else {
+        const coordsChanged = (existing.origin_coords !== newOrigin) || (existing.dest_coords !== newDest);
+        existing.location = pkt.location || existing.location;
+        existing.destination = pkt.destination || existing.destination;
+        existing.origin_coords = newOrigin;
+        existing.dest_coords = newDest;
+        existing.severity = pkt.severity || existing.severity;
+        if (pkt.vitals) existing.vitals = pkt.vitals;
+        if (pkt.sos) existing.sos = pkt.sos;
+        existing.is_stuck = Boolean(pkt.is_stuck);
+
+        if (Array.isArray(pkt.route_geometry) && pkt.route_geometry.length >= 2) {
+          existing.route_geometry = pkt.route_geometry;
+          existing.lastPlottedKey = `${newOrigin}->${newDest}`;
+        } else if (coordsChanged) {
+          // Clear stale geometry so Mapbox recalculates the new trajectory immediately
+          existing.route_geometry = [];
+          existing.lastPlottedKey = '';
+        }
+        existing.lastSeen = Date.now();
+      }
+
+      renderActiveFleetList();
+      drawAllFleetRoutesOnMap();
+      updateTopSummaryBadge();
+
+      if (id === focusedAmbulanceId) {
+        updateFocusedAmbulancePanel(existing);
+      }
+    }
+
+    function updateTopSummaryBadge() {
+      const summary = document.getElementById('adminFleetSummary');
+      if (summary) {
+        const uCount = fleetRegistry.size;
+        const sCount = signalRegistry.size;
+        summary.textContent = `ADMIN TMC • ${uCount} UNIT${uCount === 1 ? '' : 'S'} | ${sCount} RSU`;
+      }
+    }
+
+    function updateFocusedAmbulancePanel(amb) {
+      if (!amb) return;
+      const focusEl = document.getElementById('activeFleetFocusLabel');
+      const sevEl = document.getElementById('focusSeverityBadge');
+      const instrEl = document.getElementById('tbtInstruction');
+      const streetEl = document.getElementById('currentStreetName');
+      const vitalsEl = document.getElementById('focusedVitalsSummary');
+      const sosBadge = document.getElementById('focusedSosBadge');
+
+      if (focusEl) focusEl.textContent = amb.id;
+      if (sevEl) sevEl.textContent = `SEVERITY LVL ${amb.severity}`;
+      if (instrEl) instrEl.textContent = `Heading to ${amb.destination}`;
+      if (streetEl) streetEl.textContent = `${amb.location} → ${amb.destination}`;
+      if (vitalsEl) vitalsEl.textContent = amb.vitals || 'Active emergency telemetry stream';
+      if (sosBadge) {
+        const active = (amb.sos || '').toUpperCase().includes('ACTIVE') || amb.is_stuck;
+        sosBadge.textContent = amb.is_stuck ? 'STUCK ALERT' : (active ? 'SOS ACTIVE' : 'STANDBY');
+        sosBadge.className = active
+          ? 'px-2 py-0.5 rounded bg-rose-500/25 border border-rose-400/50 text-[10px] font-mono font-bold text-rose-200 shrink-0'
+          : 'px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-mono font-bold text-slate-300 shrink-0';
+      }
+    }
+
+    function renderActiveFleetList() {
+      const container = document.getElementById('activeFleetList');
+      const countBadge = document.getElementById('activeAmbCountBadge');
+      if (countBadge) countBadge.textContent = `${fleetRegistry.size} Online`;
+      if (!container) return;
+
+      if (fleetRegistry.size === 0) {
+        container.innerHTML = `<div class="liquid-pill p-3 rounded-xl text-xs text-slate-400 text-center font-mono">No ambulances streaming yet. Connect OBU to Void Linux WS (ws://100.76.116.73:11220).</div>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      fleetRegistry.forEach((amb) => {
+        const isFocused = amb.id === focusedAmbulanceId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => focusOnAmbulance(amb.id);
+        btn.className = isFocused
+          ? 'liquid-pill-active w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between gap-2'
+          : 'liquid-pill w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 hover:bg-white/10';
+
+        btn.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-white/70" style="background:${amb.color.line}; box-shadow:0 0 8px ${amb.color.line};"></span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-mono font-bold text-white">${amb.id}</span>
+                <span class="text-[10px] text-slate-300">(${amb.color.label})</span>
+                ${amb.is_stuck ? '<span class="px-1 py-0.2 rounded bg-rose-500/30 text-[9px] font-mono text-rose-200 font-bold">STUCK</span>' : ''}
+              </div>
+              <p class="text-[10px] text-slate-300 truncate">${amb.location} → ${amb.destination}</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-950/60 text-sky-200 shrink-0">LVL ${amb.severity}</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function focusOnAmbulance(ambId) {
+      focusedAmbulanceId = ambId;
+      const amb = fleetRegistry.get(ambId);
+      if (!amb) return;
+      renderActiveFleetList();
+      updateFocusedAmbulancePanel(amb);
+      drawAllFleetRoutesOnMap();
+
+      const parts = amb.origin_coords.split(',').map(Number);
+      if (parts.length === 2 && !isNaN(parts[0]) && mapboxMap) {
+        mapboxMap.easeTo({ center: [parts[1], parts[0]], zoom: 14.5, duration: 600 });
+      }
+    }
+
+    function renderSignalNodesList() {
+      const container = document.getElementById('signalNodesList');
+      const countBadge = document.getElementById('activeRsuCountBadge');
+      if (countBadge) countBadge.textContent = `${signalRegistry.size} Registered`;
+      if (!container) return;
+      container.innerHTML = '';
+
+      signalRegistry.forEach((sig) => {
+        const isGreen = sig.phase.includes('GREEN');
+        const isYellow = sig.phase.includes('YELLOW');
+        const dotColor = isGreen ? '#34d399' : (isYellow ? '#fbbf24' : '#f87171');
+        const textColor = isGreen ? 'text-emerald-300' : (isYellow ? 'text-amber-300' : 'text-rose-400');
+
+        const row = document.createElement('div');
+        row.className = 'liquid-pill px-2.5 py-2 rounded-xl flex items-center justify-between gap-2';
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${dotColor}; box-shadow:0 0 8px ${dotColor};"></span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-mono font-bold text-white">${sig.id}</span>
+                <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-slate-950/70 text-sky-300">N#${sig.nonce}</span>
+              </div>
+              <p class="text-[10px] text-slate-400 truncate">${sig.name}</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-mono font-bold ${textColor} shrink-0">${sig.phase}</span>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function updateRsuTelemetryCards(sig) {
+      if (!sig) return;
+      const isGreen = sig.phase.includes('GREEN');
+      const isYellow = sig.phase.includes('YELLOW');
+      const phaseColor = isGreen ? 'text-emerald-400' : (isYellow ? 'text-amber-300' : 'text-rose-400');
+
+      const hdrPhase = document.getElementById('headerSignalPhase');
+      const hdrRpd = document.getElementById('headerRpdState');
+      const topNonce = document.getElementById('rsuTopNonceReadout');
+      const rpdVal = document.getElementById('rsuRpdVal');
+      const pktVal = document.getElementById('rsuPktVal');
+      const cardPhase = document.getElementById('rsuCardPhase');
+      const cardPerim = document.getElementById('rsuCardPerimeter');
+      const cardLoc = document.getElementById('rsuCardLoc');
+      const cardDest = document.getElementById('rsuCardDest');
+
+      if (hdrPhase) { hdrPhase.textContent = sig.phase; hdrPhase.className = `text-sm font-mono font-bold ${phaseColor}`; }
+      if (hdrRpd) {
+        hdrRpd.textContent = sig.inside_perimeter ? 'INSIDE BREACH' : 'OUTSIDE';
+        hdrRpd.className = sig.inside_perimeter ? 'text-sm font-mono font-bold text-emerald-400' : 'text-sm font-mono font-bold text-sky-300';
+      }
+      if (topNonce) topNonce.textContent = `#${sig.nonce}`;
+      if (rpdVal) rpdVal.textContent = sig.rpd_high ? '1 (IN)' : '0 (OUT)';
+      if (pktVal) pktVal.textContent = String(sig.seq || 0);
+      if (cardPhase) { cardPhase.textContent = sig.phase; cardPhase.className = `text-xs font-mono font-extrabold ${phaseColor} block mt-0.5 truncate`; }
+      if (cardPerim) {
+        cardPerim.textContent = sig.inside_perimeter ? 'INSIDE PERIMETER' : 'OUTSIDE RANGE';
+        cardPerim.className = sig.inside_perimeter
+          ? 'text-xs font-mono font-extrabold text-emerald-400 block mt-0.5 truncate'
+          : 'text-xs font-mono font-extrabold text-slate-200 block mt-0.5 truncate';
+      }
+      if (cardLoc && sig.location) cardLoc.textContent = sig.location;
+      if (cardDest && sig.destination) cardDest.textContent = sig.destination;
+    }
+
+    function updateSignalMarkerOnMap(sig) {
+      if (!mapboxMap || !sig.coord) return;
+      const isGreen = sig.phase.includes('GREEN');
+      const isYellow = sig.phase.includes('YELLOW');
+      const bg = isGreen ? '#10b981' : (isYellow ? '#f59e0b' : '#ef4444');
+      const lngLat = [sig.coord[1], sig.coord[0]];
+
+      if (!signalMarkers.has(sig.id)) {
+        const el = document.createElement('div');
+        el.innerHTML = `<div class="w-7 h-7 rounded-xl border-2 border-white shadow-lg flex items-center justify-center text-white text-[10px]" style="background:${bg};"><i class="fa-solid fa-traffic-light"></i></div>`;
+        const marker = new mapboxgl.Marker({ element: el }).setLngLat(lngLat).addTo(mapboxMap);
+        signalMarkers.set(sig.id, marker);
+      } else {
+        const marker = signalMarkers.get(sig.id);
+        marker.setLngLat(lngLat);
+        const inner = marker.getElement().firstElementChild;
+        if (inner) inner.style.background = bg;
+      }
+    }
+
+    function fitAllFleetBounds() {
+      if (!mapboxMap || typeof mapboxgl === 'undefined') return;
+      const bounds = new mapboxgl.LngLatBounds();
+      let hasPoints = false;
+
+      fleetRegistry.forEach((amb) => {
+        const oParts = amb.origin_coords.split(',').map(Number);
+        const dParts = amb.dest_coords.split(',').map(Number);
+        if (oParts.length === 2 && !isNaN(oParts[0])) { bounds.extend([oParts[1], oParts[0]]); hasPoints = true; }
+        if (dParts.length === 2 && !isNaN(dParts[0])) { bounds.extend([dParts[1], dParts[0]]); hasPoints = true; }
+      });
+
+      signalRegistry.forEach((sig) => {
+        if (sig.coord && sig.coord.length === 2) { bounds.extend([sig.coord[1], sig.coord[0]]); hasPoints = true; }
+      });
+
+      if (hasPoints) {
+        mapboxMap.fitBounds(bounds, { padding: { top: 80, bottom: 80, left: 60, right: 60 }, maxZoom: 15.2, duration: 650 });
+      }
+    }
+
+    // =========================================================================
+    // MAPBOX GL JS & LIVE TRAFFIC V1 INITIALIZATION
+    // =========================================================================
+    function initMapboxMap() {
+      const container = document.getElementById('mapboxContainer');
+      if (!container || typeof mapboxgl === 'undefined') return;
+
+      mapboxgl.accessToken = window.APP_CONFIG.VITE_MAPBOX_ACCESS_TOKEN;
+
+      mapboxMap = new mapboxgl.Map({
+        container: 'mapboxContainer',
+        style: window.APP_CONFIG.MAPBOX_STYLE_URL,
+        center: [77.6780, 12.9580],
+        zoom: 13.2,
+        pitch: 35,
+        bearing: -10,
+        antialias: true
+      });
+
+      mapboxMap.on('load', function () {
+        mapboxMap.resize();
+        ensureMapboxTrafficLayer();
+        signalRegistry.forEach(s => updateSignalMarkerOnMap(s));
+        drawAllFleetRoutesOnMap();
+      });
+
+      mapboxMap.on('click', function (e) {
+        if (mapSpawnStep === 1) {
+          pendingSpawnSource = [e.lngLat.lat, e.lngLat.lng];
+          mapSpawnStep = 2;
+          const lbl = document.getElementById('mapSpawnModeLabel');
+          if (lbl) lbl.textContent = 'Click Dest...';
+          const el = document.createElement('div');
+          el.className = 'w-4 h-4 rounded-full bg-emerald-400 border-2 border-white shadow-lg';
+          pendingSpawnSourceMarker = new mapboxgl.Marker({ element: el }).setLngLat([e.lngLat.lng, e.lngLat.lat]).addTo(mapboxMap);
+        } else if (mapSpawnStep === 2 && pendingSpawnSource) {
+          const destPt = [e.lngLat.lat, e.lngLat.lng];
+          const ambId = `KA-01-ALS-0${demoFleetCounter++}`;
+          const origStr = `${pendingSpawnSource[0].toFixed(5)}, ${pendingSpawnSource[1].toFixed(5)}`;
+          const destStr = `${destPt[0].toFixed(5)}, ${destPt[1].toFixed(5)}`;
+          resetMapSpawnMode();
+          upsertFleetAmbulance({
+            ambulance_id: ambId,
+            location: `Pinned Origin (${origStr})`,
+            destination: `Pinned ER (${destStr})`,
+            origin_coords: origStr,
+            dest_coords: destStr,
+            severity: 4,
+            vitals: 'Custom Dispatched Corridor Unit',
+            sos: 'EMERGENCY SOS ACTIVE',
+            is_stuck: false
+          });
+          focusOnAmbulance(ambId);
+        }
+      });
+
+      mapboxMap.on('style.load', function () {
+        ensureMapboxTrafficLayer();
+      });
+    }
+
+    function ensureMapboxTrafficLayer() {
+      if (!mapboxMap || !mapboxMap.isStyleLoaded()) return;
+
+      if (!mapboxMap.getSource('mapbox-traffic')) {
+        mapboxMap.addSource('mapbox-traffic', {
+          type: 'vector',
+          url: 'mapbox://mapbox.mapbox-traffic-v1'
+        });
+      }
+
+      if (!mapboxMap.getLayer('traffic-congestion-layer')) {
+        const layers = mapboxMap.getStyle().layers || [];
+        let firstSymbolId = null;
+        for (let i = 0; i < layers.length; i++) {
+          if (layers[i].type === 'symbol') {
+            firstSymbolId = layers[i].id;
+            break;
+          }
+        }
+
+        const trafficLayerDef = {
+          id: 'traffic-congestion-layer',
+          type: 'line',
+          source: 'mapbox-traffic',
+          'source-layer': 'traffic',
+          filter: ['in', ['get', 'congestion'], ['literal', ['moderate', 'heavy', 'severe']]],
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2.5, 14, 5, 18, 8.5],
+            'line-color': ['match', ['get', 'congestion'], 'moderate', '#F1C40F', 'heavy', '#F39C12', 'severe', '#E53935', 'rgba(0,0,0,0)'],
+            'line-opacity': 0.9
+          }
+        };
+
+        if (firstSymbolId) mapboxMap.addLayer(trafficLayerDef, firstSymbolId);
+        else mapboxMap.addLayer(trafficLayerDef);
+      }
+    }
+
+    async function drawAllFleetRoutesOnMap() {
+      if (!mapboxMap || !mapboxMap.isStyleLoaded()) return;
+
+      for (const [id, amb] of fleetRegistry.entries()) {
+        const srcId = `fleet-route-src-${id}`;
+        const layerId = `fleet-route-layer-${id}`;
+        const oParts = amb.origin_coords.split(',').map(Number);
+        const dParts = amb.dest_coords.split(',').map(Number);
+        if (oParts.length !== 2 || dParts.length !== 2 || isNaN(oParts[0]) || isNaN(dParts[0])) continue;
+
+        const ambLngLat = [oParts[1], oParts[0]];
+        const destLngLat = [dParts[1], dParts[0]];
+        const coordKey = `${amb.origin_coords}->${amb.dest_coords}`;
+
+        // Update Ambulance Marker Position
+        if (!fleetMarkers.has(id)) {
+          const el = document.createElement('div');
+          el.innerHTML = `<div class="px-2 py-0.5 rounded-full text-[9px] font-mono font-extrabold text-slate-950 border border-white shadow-lg" style="background:${amb.color.line};">${id}</div>`;
+          const m = new mapboxgl.Marker({ element: el }).setLngLat(ambLngLat).addTo(mapboxMap);
+          fleetMarkers.set(id, m);
+        } else {
+          fleetMarkers.get(id).setLngLat(ambLngLat);
+        }
+
+        // Update Destination Marker Position
+        if (!fleetDestMarkers.has(id)) {
+          const hEl = document.createElement('div');
+          hEl.innerHTML = `<div class="w-6 h-6 rounded-lg bg-rose-600 border border-white shadow-md flex items-center justify-center text-white text-[10px]"><i class="fa-solid fa-hospital"></i></div>`;
+          const hm = new mapboxgl.Marker({ element: hEl }).setLngLat(destLngLat).addTo(mapboxMap);
+          fleetDestMarkers.set(id, hm);
+        } else {
+          fleetDestMarkers.get(id).setLngLat(destLngLat);
+        }
+
+        let coords = amb.route_geometry;
+        if (!coords || coords.length < 2 || amb.lastPlottedKey !== coordKey) {
+          try {
+            const token = window.APP_CONFIG.VITE_MAPBOX_ACCESS_TOKEN;
+            const url = `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${ambLngLat[0]},${ambLngLat[1]};${destLngLat[0]},${destLngLat[1]}?geometries=geojson&overview=simplified&access_token=${token}`;
+            const res = await fetch(url);
+            if (res.ok) {
+              const data = await res.json();
+              if (data.routes && data.routes[0]) {
+                coords = data.routes[0].geometry.coordinates;
+                amb.route_geometry = coords;
+                amb.lastPlottedKey = coordKey;
+              }
+            }
+          } catch (e) {
+            coords = [ambLngLat, destLngLat];
+            amb.route_geometry = coords;
+            amb.lastPlottedKey = coordKey;
+          }
+        }
+
+        if (!coords || coords.length < 2) continue;
+
+        const geojson = {
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates: coords }
+        };
+
+        if (mapboxMap.getSource(srcId)) {
+          mapboxMap.getSource(srcId).setData(geojson);
+          mapboxMap.setPaintProperty(layerId, 'line-width', id === focusedAmbulanceId ? 5.5 : 3.5);
+        } else {
+          mapboxMap.addSource(srcId, { type: 'geojson', data: geojson });
+          mapboxMap.addLayer({
+            id: layerId,
+            type: 'line',
+            source: srcId,
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: {
+              'line-color': amb.color.line,
+              'line-width': id === focusedAmbulanceId ? 5.5 : 3.5,
+              'line-opacity': 0.9
+            }
+          });
+        }
+      }
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const el = document.getElementById('liveClockReadout');
+      if (el) el.textContent = `${hh}:${mm}`;
+    }
+
+    function setLightMode(newMode) {
+      lightMode = newMode;
+      const mapBtns = {
+        OFF: document.getElementById('btnLightOff'),
+        STROBE: document.getElementById('btnLightStrobe'),
+        FLOOD: document.getElementById('btnLightFlood')
+      };
+
+      Object.keys(mapBtns).forEach(k => {
+        const btn = mapBtns[k];
+        if (!btn) return;
+        if (k === newMode) {
+          btn.className = k === 'STROBE'
+            ? 'siren-btn liquid-pill-active beacon-strobe-active px-2.5 rounded-lg flex items-center justify-center text-white'
+            : 'siren-btn liquid-pill-active px-2.5 rounded-lg flex items-center justify-center text-white';
+        } else {
+          btn.className = 'siren-btn liquid-pill px-2.5 rounded-lg flex items-center justify-center text-slate-300';
+        }
+      });
+
+      if (newMode === 'OFF') adminManualRestoreSignal();
+      else if (newMode === 'FLOOD') adminManualForceSignalGreen();
+    }
+
+    // =========================================================================
+    // VOID LINUX TAILSCALE BACKEND LINK, RSU USB BRIDGE & ADMIN TERMINAL ('welcome')
+    // =========================================================================
+    const ADMIN_TERM_PASS = 'welcome';
+    let adminTermUnlocked = false;
+    let voidBackendWsUrl = localStorage.getItem('gc_void_backend_ws') || 'ws://100.76.116.73:11220';
+    let voidSocket = null;
+    let rsuSerialPort = null;
+    let rsuUsbConnected = false;
+
+    function appendAdminTerm(msg, cls = 'text-slate-200') {
+      const box = document.getElementById('adminTermOutput');
+      if (!box) return;
+      const div = document.createElement('div');
+      div.className = cls;
+      div.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function updateAdminLinkStatus() {
+      const dot = document.getElementById('adminServerDot');
+      const rsuLbl = document.getElementById('rsuUsbLabel');
+      const termLine = document.getElementById('adminTermStatusLine');
+      const wsOnline = voidSocket && voidSocket.readyState === WebSocket.OPEN;
+
+      if (dot) dot.className = (wsOnline || currentBrokerMode === 'HOST') ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-amber-400';
+      if (rsuLbl) rsuLbl.textContent = rsuUsbConnected ? 'RSU: LIVE' : (rsuWifiHostUrl ? 'RSU: WIFI' : 'RSU USB');
+      if (termLine) termLine.textContent = `MODE: ${currentBrokerMode} | VOID-WS: ${wsOnline ? 'CONNECTED' : 'OFFLINE'} | RSU-WIFI: ${rsuWifiHostUrl || 'NOT SET'}`;
+    }
+
+    // Automatic Failover Polling when in HOST mode or when Void Linux Server is offline
+    async function pollHostModeFallback() {
+      const wsOnline = voidSocket && voidSocket.readyState === WebSocket.OPEN;
+      const targetHost = rsuWifiHostUrl || 'http://gcor-rsu.local';
+      if (currentBrokerMode === 'HOST' || !wsOnline) {
+        try {
+          const res = await fetch(`${targetHost}/api/state`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.rsu_ip && data.rsu_ip !== '0.0.0.0' && rsuWifiHostUrl !== 'http://' + data.rsu_ip) {
+              rsuWifiHostUrl = 'http://' + data.rsu_ip;
+              localStorage.setItem('gc_rsu_wifi_host', rsuWifiHostUrl);
+              updateAdminLinkStatus();
+            }
+            upsertSignalNode(data.rsu_id || 'RSU-HAL-01', data);
+            if (data.is_stuck) {
+              document.getElementById('verifyStatusBadge').className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-[9px] font-mono font-bold text-emerald-300';
+              document.getElementById('verifyStatusBadge').textContent = 'HOST-WIFI GREEN';
+              document.getElementById('verifyTargetUnit').textContent = `${data.ambulance_id || 'KA-01-ALS-01'} -> ${data.rsu_id || 'RSU-HAL-01'}`;
+              document.getElementById('verifyReasonText').textContent = 'Verified via Signal RSU Local Wi-Fi Host Failover.';
+            }
+          }
+        } catch (e) {}
+      }
+    }
+
+    function openAdminTerminalModal() {
+      document.getElementById('adminTerminalModal').classList.remove('hidden');
+      updateAdminLinkStatus();
+      if (adminTermUnlocked) {
+        document.getElementById('adminAuthGate').classList.add('hidden');
+        const shell = document.getElementById('adminUnlockedShell');
+        shell.classList.remove('hidden');
+        shell.classList.add('flex');
+        setTimeout(() => document.getElementById('adminTermCmdInput').focus(), 80);
+      } else {
+        document.getElementById('adminAuthGate').classList.remove('hidden');
+        document.getElementById('adminUnlockedShell').classList.add('hidden');
+        setTimeout(() => document.getElementById('adminPasswordInput').focus(), 80);
+      }
+    }
+
+    function closeAdminTerminalModal() {
+      document.getElementById('adminTerminalModal').classList.add('hidden');
+    }
+
+    function unlockAdminTerminal() {
+      const val = document.getElementById('adminPasswordInput').value;
+      const err = document.getElementById('adminAuthError');
+      if (val === ADMIN_TERM_PASS) {
+        adminTermUnlocked = true;
+        err.classList.add('hidden');
+        document.getElementById('adminPasswordInput').value = '';
+        document.getElementById('adminAuthGate').classList.add('hidden');
+        const shell = document.getElementById('adminUnlockedShell');
+        shell.classList.remove('hidden');
+        shell.classList.add('flex');
+        appendAdminTerm('Void Linux Admin Console unlocked. Type "help" for commands.', 'text-sky-300 font-semibold');
+        setTimeout(() => document.getElementById('adminTermCmdInput').focus(), 80);
+      } else {
+        err.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('adminPasswordInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') unlockAdminTerminal();
+    });
+
+    document.getElementById('adminTermCmdInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.value.trim()) {
+        runAdminTermCmd(e.target.value.trim());
+        e.target.value = '';
+      }
+    });
+
+    async function connectRsuUsbBridge() {
+      if (!navigator.serial) {
+        appendAdminTerm('[ERR] WebSerial requires Chrome/Edge.', 'text-rose-400');
+        return;
+      }
+      try {
+        rsuSerialPort = await navigator.serial.requestPort();
+        await rsuSerialPort.open({ baudRate: 115200 });
+        rsuUsbConnected = true;
+        updateAdminLinkStatus();
+        appendAdminTerm('[RSU-USB] Signal RSU ESP32 #2 bridged @ 115200 baud.', 'text-emerald-400 font-semibold');
+        readRsuUsbLoop();
+      } catch (err) {
+        appendAdminTerm(`[RSU-USB-ERR] ${err.message}`, 'text-rose-400');
+      }
+    }
+
+    async function sendToRsuHardware(cmd) {
+      if (rsuUsbConnected && rsuSerialPort && rsuSerialPort.writable) {
+        try {
+          const writer = rsuSerialPort.writable.getWriter();
+          await writer.write(new TextEncoder().encode(cmd + '\n'));
+          writer.releaseLock();
+          appendAdminTerm(`[-> RSU USB] ${cmd}`, 'text-sky-300');
+          return;
+        } catch (e) {
+          rsuUsbConnected = false;
+          updateAdminLinkStatus();
+        }
+      }
+      if (rsuWifiHostUrl) {
+        try {
+          const res = await fetch(`${rsuWifiHostUrl}/api/cmd?c=${encodeURIComponent(cmd)}`);
+          const txt = await res.text();
+          appendAdminTerm(`[-> RSU WIFI] ${txt}`, 'text-sky-300');
+        } catch (e) {}
+      }
+    }
+
+    async function readRsuUsbLoop() {
+      let buf = '';
+      const decoder = new TextDecoder();
+      while (rsuSerialPort && rsuSerialPort.readable && rsuUsbConnected) {
+        const reader = rsuSerialPort.readable.getReader();
+        try {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            const lines = buf.split('\n');
+            buf = lines.pop();
+            for (const line of lines) {
+              const clean = line.trim();
+              if (!clean) continue;
+              const ipMatch = clean.match(/\[(?:RSU-)?WIFI-IP\]\s*(http:\/\/[0-9.]+)/i);
+              if (ipMatch) {
+                rsuWifiHostUrl = ipMatch[1];
+                localStorage.setItem('gc_rsu_wifi_host', rsuWifiHostUrl);
+                updateAdminLinkStatus();
+              }
+              if (clean.startsWith('[WIFI-SCAN] ')) {
+                try {
+                  const parsed = JSON.parse(clean.substring(12));
+                  renderRsuWifiList(parsed.networks || []);
+                } catch (err) {}
+                continue;
+              }
+              if (clean.startsWith('{') && clean.endsWith('}')) {
+                try {
+                  const parsed = JSON.parse(clean);
+                  upsertSignalNode(parsed.rsu_id || 'RSU-HAL-01', parsed);
+                  if (voidSocket && voidSocket.readyState === WebSocket.OPEN) {
+                    voidSocket.send(JSON.stringify({ type: 'RSU_TELEMETRY', rsu_id: parsed.rsu_id || 'RSU-HAL-01', ...parsed }));
+                  }
+                } catch (err) {
+                  appendAdminTerm(`[RSU-ESP32] ${clean}`, 'text-slate-300');
+                }
+              } else {
+                appendAdminTerm(`[RSU-ESP32] ${clean}`, 'text-slate-300');
+              }
+            }
+          }
+        } catch (e) {
+          rsuUsbConnected = false;
+          updateAdminLinkStatus();
+        } finally {
+          reader.releaseLock();
+        }
+      }
+    }
+
+    function connectAdminToVoidLinux(url) {
+      if (url) {
+        voidBackendWsUrl = url;
+        localStorage.setItem('gc_void_backend_ws', voidBackendWsUrl);
+      }
+      if (voidSocket) {
+        try { voidSocket.close(); } catch (e) {}
+      }
+      try {
+        voidSocket = new WebSocket(voidBackendWsUrl);
+        voidSocket.onopen = () => {
+          updateAdminLinkStatus();
+          voidSocket.send(JSON.stringify({ type: 'REGISTER_ADMIN' }));
+          appendAdminTerm(`[VOID-LINUX] Connected to backend server at ${voidBackendWsUrl}`, 'text-emerald-400 font-semibold');
+        };
+        voidSocket.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.type === 'FLEET_SNAPSHOT') {
+              if (Array.isArray(msg.units)) msg.units.forEach(u => upsertFleetAmbulance(u));
+              if (Array.isArray(msg.signals)) msg.signals.forEach(s => upsertSignalNode(s.rsu_id || 'RSU-HAL-01', s));
+            } else if (msg.type === 'OBU_TELEMETRY') {
+              upsertFleetAmbulance(msg);
+            } else if (msg.type === 'RSU_TELEMETRY') {
+              upsertSignalNode(msg.rsu_id || 'RSU-HAL-01', msg.raw || msg);
+            } else if (msg.type === 'AUTO_VERIFY_APPROVED') {
+              document.getElementById('verifyStatusBadge').className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-[9px] font-mono font-bold text-emerald-300';
+              document.getElementById('verifyStatusBadge').textContent = 'AUTO-VERIFIED GREEN';
+              document.getElementById('verifyTargetUnit').textContent = `${msg.ambulance_id} -> ${msg.target_signal}`;
+              document.getElementById('verifyReasonText').textContent = msg.reason;
+              appendAdminTerm(`[AUTO-VERIFY] Approved ${msg.ambulance_id} -> Forcing ${msg.target_signal} GREEN`, 'text-emerald-400 font-bold');
+              sendToRsuHardware(`BACKEND_GREEN:${msg.target_signal}`);
+            } else if (msg.type === 'MANUAL_REVIEW_REQUIRED') {
+              pendingManualReviewUnit = msg;
+              document.getElementById('verifyStatusBadge').className = 'px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 text-[9px] font-mono font-bold text-amber-300 animate-pulse';
+              document.getElementById('verifyStatusBadge').textContent = 'ADMIN REVIEW REQ';
+              document.getElementById('verifyTargetUnit').textContent = `${msg.ambulance_id} (${msg.target_signal})`;
+              document.getElementById('verifyReasonText').textContent = `Auto-verify flagged: ${msg.reason} — Click "Force Green" to approve.`;
+              appendAdminTerm(`[REVIEW-ALERT] ${msg.ambulance_id} requires Admin manual verification: ${msg.reason}`, 'text-amber-300 font-bold');
+            } else if (msg.type === 'EXECUTE_SIGNAL_GREEN') {
+              sendToRsuHardware(`BACKEND_GREEN:${msg.target_signal || 'RSU-HAL-01'}`);
+            }
+          } catch (e) {}
+        };
+        voidSocket.onclose = () => updateAdminLinkStatus();
+        voidSocket.onerror = () => updateAdminLinkStatus();
+      } catch (e) {}
+    }
+
+    function adminManualForceSignalGreen() {
+      const targetUnit = pendingManualReviewUnit ? pendingManualReviewUnit.ambulance_id : (focusedAmbulanceId || 'KA-01-ALS-01');
+      const targetSig = pendingManualReviewUnit ? pendingManualReviewUnit.target_signal : 'RSU-HAL-01';
+
+      document.getElementById('verifyStatusBadge').className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-[9px] font-mono font-bold text-emerald-300';
+      document.getElementById('verifyStatusBadge').textContent = 'ADMIN FORCED GREEN';
+      document.getElementById('verifyTargetUnit').textContent = `${targetUnit} -> ${targetSig}`;
+      document.getElementById('verifyReasonText').textContent = 'Manually verified & preempted by TMC Admin.';
+
+      sendToRsuHardware(`BACKEND_GREEN:${targetSig}`);
+      if (voidSocket && voidSocket.readyState === WebSocket.OPEN) {
+        voidSocket.send(JSON.stringify({ type: 'ADMIN_APPROVE_STUCK', ambulance_id: targetUnit, target_signal: targetSig }));
+      }
+      pendingManualReviewUnit = null;
+    }
+
+    function adminManualRestoreSignal() {
+      document.getElementById('verifyStatusBadge').className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-[9px] font-mono font-bold text-emerald-300';
+      document.getElementById('verifyStatusBadge').textContent = 'AUTO-VERIFY READY';
+      document.getElementById('verifyTargetUnit').textContent = 'No pending stuck flags';
+      document.getElementById('verifyReasonText').textContent = 'Signal restored to autonomous RF perimeter & cyclic control.';
+      sendToRsuHardware('phase auto');
+    }
+
+    function runAdminTermCmd(raw) {
+      appendAdminTerm(`admin@void-tmc:~# ${raw}`, 'text-sky-400 font-bold');
+      const parts = raw.trim().split(/\s+/);
+      const cmd = parts[0].toLowerCase();
+
+      if (cmd === 'clear') {
+        document.getElementById('adminTermOutput').innerHTML = '';
+        return;
+      }
+      if (cmd === 'help') {
+        appendAdminTerm(
+          'Admin Console Commands:\n' +
+          '  set ssid <wifi_name>         - Set Wi-Fi network SSID for Signal RSU\n' +
+          '  set pass <wifi_password>     - Set Wi-Fi password for Signal RSU\n' +
+          '  save                         - Save Wi-Fi & radio settings to RSU NVS Flash\n' +
+          '  wifi connect                 - Connect Signal RSU to configured Wi-Fi & print IP\n' +
+          '  wifi scan                    - Scan nearby 2.4GHz Wi-Fi networks on Signal RSU\n' +
+          '  wifi status                  - Show Signal RSU Wi-Fi connection & local IP\n' +
+          '  rsu ip <http://192.168.x.x>  - Set Signal RSU local Wi-Fi IP\n' +
+          '  mode <server|host>           - Switch Void Linux Server vs Local RSU Wi-Fi Host\n' +
+          '  fleet                        - List all active ambulances & route colors\n' +
+          '  signals                      - List all connected Signal RSU nodes & phases\n' +
+          '  backend <ws://100.x:11220>   - Connect to Void Linux server via Tailscale\n' +
+          '  force green                  - Manually approve & force target signal GREEN\n' +
+          '  reset signal                 - Restore signal to normal cyclic/RF mode\n' +
+          '  rsu <cmd>                    - Forward any command directly to Signal RSU ESP32 #2',
+          'text-slate-300'
+        );
+        return;
+      }
+      if (raw.toLowerCase() === 'mode server') {
+        setBrokerMode('SERVER', true);
+        appendAdminTerm('[MODE] Switched to SERVER mode (Void Linux Tailscale primary).', 'text-emerald-300');
+        return;
+      }
+      if (raw.toLowerCase() === 'mode host') {
+        setBrokerMode('HOST', true);
+        appendAdminTerm('[MODE] Switched to HOST mode (Signal Unit Wi-Fi Broker failover).', 'text-amber-300');
+        return;
+      }
+      if (cmd === 'rsu' && parts[1] === 'ip' && parts[2]) {
+        rsuWifiHostUrl = parts[2];
+        localStorage.setItem('gc_rsu_wifi_host', rsuWifiHostUrl);
+        updateAdminLinkStatus();
+        appendAdminTerm(`[CFG] Signal RSU Wi-Fi Host URL set to ${rsuWifiHostUrl}`, 'text-emerald-300');
+        return;
+      }
+      if (cmd === 'set' && parts[1] && parts[1].toLowerCase() === 'rsu' && parts[2] && parts[2].toLowerCase() === 'ip' && parts[3]) {
+        rsuWifiHostUrl = parts[3];
+        localStorage.setItem('gc_rsu_wifi_host', rsuWifiHostUrl);
+        updateAdminLinkStatus();
+        appendAdminTerm(`[CFG] Signal RSU Wi-Fi Host URL set to ${rsuWifiHostUrl}`, 'text-emerald-300');
+        return;
+      }
+      if (cmd === 'set' || cmd === 'save' || cmd === 'wifi') {
+        if (rsuUsbConnected || rsuWifiHostUrl) {
+          sendToRsuHardware(raw);
+        } else {
+          appendAdminTerm('[ERR] Signal RSU not connected. Click "Link RSU USB" first to configure Wi-Fi SSID/password.', 'text-rose-400');
+        }
+        return;
+      }
+      if (cmd === 'fleet') {
+        if (fleetRegistry.size === 0) {
+          appendAdminTerm('No active ambulances registered yet.', 'text-slate-400');
+          return;
+        }
+        fleetRegistry.forEach(a => {
+          appendAdminTerm(`• ${a.id} [${a.color.label}] | ${a.location} -> ${a.destination} | Stuck: ${a.is_stuck}`, 'text-sky-200');
+        });
+        return;
+      }
+      if (cmd === 'signals') {
+        signalRegistry.forEach(s => {
+          appendAdminTerm(`• ${s.id} | Phase: ${s.phase} | RPD: ${s.rpd_high ? 1 : 0} | Perimeter: ${s.inside_perimeter ? 'INSIDE' : 'OUTSIDE'} | Nonce: #${s.nonce}`, 'text-emerald-300');
+        });
+        return;
+      }
+      if (cmd === 'backend' && parts[1]) {
+        connectAdminToVoidLinux(parts[1]);
+        return;
+      }
+      if (raw.toLowerCase() === 'force green') {
+        adminManualForceSignalGreen();
+        return;
+      }
+      if (raw.toLowerCase() === 'reset signal') {
+        adminManualRestoreSignal();
+        return;
+      }
+      if (cmd === 'auto' && parts[1] === 'verify') {
+        const enable = (parts[2] || 'on').toLowerCase() === 'on';
+        if (voidSocket && voidSocket.readyState === WebSocket.OPEN) {
+          voidSocket.send(JSON.stringify({ type: 'SET_AUTO_VERIFY', enabled: enable }));
+        }
+        appendAdminTerm(`[VOID-CFG] Auto-Verify Engine set to ${enable ? 'ENABLED' : 'MANUAL-ONLY'}`, 'text-emerald-300');
+        return;
+      }
+      if (cmd === 'rsu') {
+        sendToRsuHardware(parts.slice(1).join(' '));
+        return;
+      }
+      appendAdminTerm(`void-sh: unknown command "${raw}" (type "help")`, 'text-rose-400');
+    }
+
+    window.addEventListener('load', () => {
+      connectAdminToVoidLinux(voidBackendWsUrl);
+    });
+  </script>
+</body>
+
+</html>
